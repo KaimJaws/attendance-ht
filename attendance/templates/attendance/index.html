@@ -1,0 +1,230 @@
+{% extends 'attendance/base.html' %}
+{% load static %}
+
+{% block title %}Reloj de Marcación | Control de Asistencia — E.B. Humberto Tejera{% endblock %}
+
+{% block content %}
+<div class="flex-grow flex flex-col bg-slate-50">
+
+    <!-- Cabecera Institucional -->
+    <header class="bg-white border-b border-slate-200 sticky top-0 z-30 shadow-sm">
+        <div class="h-1.5 w-full bg-gradient-to-r from-eb-crimson via-eb-sun to-eb-blue"></div>
+        <div class="max-w-6xl mx-auto px-4 sm:px-6 py-3.5 flex flex-wrap items-center justify-between gap-4">
+            <div class="flex items-center gap-3.5">
+                <img src="{% static 'attendance/icons/escudo_ht.svg' %}" alt="Escudo E.B. Humberto Tejera" class="w-12 h-14 object-contain flex-shrink-0">
+                <div>
+                    <p class="text-[11px] font-bold uppercase tracking-widest text-eb-crimson">Ministerio del Poder Popular para la Educación</p>
+                    <h1 class="text-lg sm:text-xl font-extrabold text-slate-900 font-outfit leading-tight">
+                        Escuela Bolivariana "Humberto Tejera" <span class="text-eb-blue font-semibold">· Mérida</span>
+                    </h1>
+                </div>
+            </div>
+
+            <div class="flex items-center gap-2.5">
+                {% if user.is_authenticated and user.role == 'admin' %}
+                    <a href="{% url 'admin_dashboard' %}" class="px-4 py-2.5 text-sm font-semibold text-white bg-eb-blue hover:bg-eb-blueDark rounded-xl transition duration-200 shadow-sm flex items-center gap-2">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6a2 2 0 012-2h2a2 2 0 012 2v4a2 2 0 01-2 2H6a2 2 0 01-2-2V6zM14 6a2 2 0 012-2h2a2 2 0 012 2v4a2 2 0 01-2 2h-2a2 2 0 01-2-2V6zM4 16a2 2 0 012-2h2a2 2 0 012 2v4a2 2 0 01-2 2H6a2 2 0 01-2-2v-4zM14 16a2 2 0 012-2h2a2 2 0 012 2v4a2 2 0 01-2 2h-2a2 2 0 01-2-2v-4z"></path></svg>
+                        Panel Administrativo
+                    </a>
+                    <a href="{% url 'logout' %}" class="px-3.5 py-2.5 text-sm font-semibold text-slate-600 hover:text-eb-crimson bg-slate-100 hover:bg-rose-50 rounded-xl transition duration-200">
+                        Salir
+                    </a>
+                {% else %}
+                    <a href="{% url 'login' %}" class="px-4 py-2.5 text-sm font-semibold text-slate-700 bg-slate-100 hover:bg-eb-blue hover:text-white rounded-xl transition duration-200 flex items-center gap-2 border border-slate-200">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"></path></svg>
+                        Acceso Administrativo
+                    </a>
+                {% endif %}
+            </div>
+        </div>
+    </header>
+
+    <!-- Espacio Principal Dividido (Kiosco Institucional) -->
+    <div class="flex-grow flex items-center justify-center py-8 sm:py-12 px-4 sm:px-6 bg-gradient-to-br from-slate-100 via-white to-sky-50">
+        <div class="w-full max-w-5xl grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch fade-in">
+
+            <!-- Columna Izquierda: Reloj Oficial y Guía Escolar -->
+            <section class="lg:col-span-5 bg-gradient-to-br from-slate-900 via-slate-900 to-eb-blueDark text-white rounded-3xl p-7 sm:p-8 shadow-xl flex flex-col justify-between relative overflow-hidden">
+                <div class="absolute -top-16 -right-16 w-48 h-48 rounded-full bg-eb-crimson/20 blur-2xl pointer-events-none"></div>
+                <div class="absolute -bottom-16 -left-16 w-48 h-48 rounded-full bg-eb-sky/20 blur-2xl pointer-events-none"></div>
+
+                <div class="relative space-y-6">
+                    <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/10 border border-white/15 text-xs font-semibold text-amber-300">
+                        <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+                        Hora Oficial · Mérida / Caracas
+                    </div>
+
+                    <div>
+                        <div id="live-clock" class="text-5xl sm:text-6xl font-extrabold tracking-tight font-outfit tabular-nums text-white">00:00:00</div>
+                        <p id="live-date" class="text-sm sm:text-base text-slate-300 font-medium mt-2 capitalize">Cargando fecha...</p>
+                    </div>
+                </div>
+
+                <div class="relative mt-8 pt-6 border-t border-white/15 space-y-3">
+                    <h2 class="text-xs font-bold uppercase tracking-widest text-slate-300">Instrucciones de Marcación</h2>
+                    <ul class="space-y-2.5 text-xs text-slate-200">
+                        <li class="flex items-start gap-2.5">
+                            <span class="w-5 h-5 rounded-full bg-eb-crimson text-white font-bold flex items-center justify-center flex-shrink-0 text-[11px]">1</span>
+                            <span>Ingresa tu número de cédula (sin puntos ni guiones).</span>
+                        </li>
+                        <li class="flex items-start gap-2.5">
+                            <span class="w-5 h-5 rounded-full bg-eb-sky text-white font-bold flex items-center justify-center flex-shrink-0 text-[11px]">2</span>
+                            <span>Verifica que aparezca tu <strong>nombre y cargo institucional</strong>.</span>
+                        </li>
+                        <li class="flex items-start gap-2.5">
+                            <span class="w-5 h-5 rounded-full bg-eb-greenLight text-white font-bold flex items-center justify-center flex-shrink-0 text-[11px]">3</span>
+                            <span>Presiona <strong>Registrar Asistencia</strong> para marcar entrada, salida o re-entrada.</span>
+                        </li>
+                    </ul>
+                </div>
+            </section>
+
+            <!-- Columna Derecha: Formulario de Marcación -->
+            <section class="lg:col-span-7 bg-white rounded-3xl shadow-xl border border-slate-200 overflow-hidden flex flex-col justify-center">
+                <div class="h-2 w-full bg-gradient-to-r from-eb-crimson to-eb-blue"></div>
+                <div class="p-7 sm:p-10 space-y-6">
+                    <div class="flex items-start justify-between gap-4">
+                        <div>
+                            <span class="inline-block px-3 py-1 rounded-lg bg-rose-50 text-eb-crimson text-xs font-bold uppercase tracking-wider mb-2">
+                                Control de Personal
+                            </span>
+                            <h2 class="text-2xl sm:text-3xl font-extrabold text-slate-900 font-outfit">Control de Asistencia</h2>
+                            <p class="text-sm text-slate-500 mt-1">Registro diario de entrada y salida del personal docente, administrativo, técnico y obrero.</p>
+                        </div>
+                    </div>
+
+                    <form method="POST" action="{% url 'index' %}" id="attendance-form" class="space-y-6">
+                        {% csrf_token %}
+
+                        <div>
+                            <label for="identity_card" class="block text-xs font-bold text-slate-600 uppercase tracking-wider mb-2">
+                                Cédula de Identidad del Trabajador
+                            </label>
+                            <div class="relative">
+                                <span class="absolute inset-y-0 left-0 pl-4 flex items-center text-slate-500 font-bold text-base border-r border-slate-200 pr-3 my-2">
+                                    V-
+                                </span>
+                                <input type="text" name="identity_card" id="identity_card" maxlength="8" inputmode="numeric" required autocomplete="off"
+                                    placeholder="Ej: 12345678"
+                                    class="w-full pl-14 pr-4 py-4 bg-slate-50 border-2 border-slate-200 text-slate-900 rounded-2xl focus:outline-none focus:ring-4 focus:ring-eb-blue/15 focus:border-eb-blue font-bold tracking-widest text-xl transition duration-200">
+                            </div>
+
+                            <!-- Retroalimentación AJAX en vivo -->
+                            <div id="search-feedback" class="mt-4 hidden transition-all duration-300">
+                                <!-- No encontrado / retirado / restringido -->
+                                <div id="user-not-found" class="hidden flex items-center gap-3 p-4 bg-rose-50 border border-rose-200 text-eb-crimsonDark rounded-2xl text-sm font-semibold">
+                                    <svg class="w-5 h-5 flex-shrink-0 text-eb-crimson" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
+                                    <span id="not-found-message">Trabajador no encontrado.</span>
+                                </div>
+
+                                <!-- Trabajador identificado -->
+                                <div id="user-found-card" class="hidden p-4 sm:p-5 bg-emerald-50/80 border border-emerald-200 rounded-2xl flex items-center justify-between gap-4">
+                                    <div class="space-y-1">
+                                        <p class="text-[11px] font-bold text-eb-green uppercase tracking-wider flex items-center gap-1.5">
+                                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
+                                            Trabajador Identificado
+                                        </p>
+                                        <h3 id="user-full-name" class="text-lg font-extrabold text-slate-900 font-outfit leading-tight">-</h3>
+                                        <div class="flex flex-wrap items-center gap-2 pt-0.5">
+                                            <span class="text-xs text-slate-600 font-medium">Cédula: <strong id="user-ci" class="text-slate-800 font-mono">-</strong></span>
+                                            <span class="text-slate-300">·</span>
+                                            <span id="user-position" class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-bold bg-eb-blue/10 text-eb-blueDark border border-eb-blue/20">-</span>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <button type="submit" id="submit-btn" disabled
+                            class="w-full py-4 px-6 bg-slate-200 text-slate-400 font-bold rounded-2xl transition duration-200 flex items-center justify-center gap-2.5 cursor-not-allowed text-lg font-outfit">
+                            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4"></path></svg>
+                            Registrar Asistencia
+                        </button>
+                    </form>
+                </div>
+            </section>
+
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    function updateClock() {
+        const caracasTime = new Date().toLocaleString("en-US", { timeZone: "America/Caracas" });
+        const localDate = new Date(caracasTime);
+
+        const hours = String(localDate.getHours()).padStart(2, '0');
+        const minutes = String(localDate.getMinutes()).padStart(2, '0');
+        const seconds = String(localDate.getSeconds()).padStart(2, '0');
+
+        document.getElementById('live-clock').textContent = `${hours}:${minutes}:${seconds}`;
+        const options = { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' };
+        document.getElementById('live-date').textContent = localDate.toLocaleDateString('es-ES', options);
+    }
+
+    setInterval(updateClock, 1000);
+    updateClock();
+
+    const ciInput = document.getElementById('identity_card');
+    const feedbackContainer = document.getElementById('search-feedback');
+    const notFoundBadge = document.getElementById('user-not-found');
+    const notFoundMessage = document.getElementById('not-found-message');
+    const foundCard = document.getElementById('user-found-card');
+    const userNameSpan = document.getElementById('user-full-name');
+    const userCiSpan = document.getElementById('user-ci');
+    const userPositionSpan = document.getElementById('user-position');
+    const submitBtn = document.getElementById('submit-btn');
+
+    let searchTimeout = null;
+
+    function disableSubmit() {
+        submitBtn.disabled = true;
+        submitBtn.className = "w-full py-4 px-6 bg-slate-200 text-slate-400 font-bold rounded-2xl transition duration-200 flex items-center justify-center gap-2.5 cursor-not-allowed text-lg font-outfit";
+    }
+
+    function enableSubmit() {
+        submitBtn.disabled = false;
+        submitBtn.className = "w-full py-4 px-6 bg-eb-blue hover:bg-eb-blueDark text-white font-bold rounded-2xl shadow-lg shadow-eb-blue/25 transition duration-200 flex items-center justify-center gap-2.5 cursor-pointer text-lg font-outfit";
+    }
+
+    ciInput.addEventListener('input', function () {
+        this.value = this.value.replace(/[^0-9]/g, '');
+        const ciValue = this.value.trim();
+
+        if (ciValue.length < 6) {
+            feedbackContainer.classList.add('hidden');
+            notFoundBadge.classList.add('hidden');
+            foundCard.classList.add('hidden');
+            disableSubmit();
+            return;
+        }
+
+        clearTimeout(searchTimeout);
+        searchTimeout = setTimeout(() => {
+            fetch(`/search-user/${ciValue}/`)
+                .then(response => response.json())
+                .then(data => {
+                    feedbackContainer.classList.remove('hidden');
+                    if (data.exists) {
+                        notFoundBadge.classList.add('hidden');
+                        foundCard.classList.remove('hidden');
+                        userNameSpan.textContent = data.full_name;
+                        userCiSpan.textContent = `V-${data.identity_card}`;
+                        userPositionSpan.textContent = data.position || 'Personal de la Institución';
+                        enableSubmit();
+                    } else {
+                        foundCard.classList.add('hidden');
+                        notFoundBadge.classList.remove('hidden');
+                        notFoundMessage.textContent = data.message || 'Trabajador no encontrado.';
+                        disableSubmit();
+                    }
+                })
+                .catch(error => {
+                    console.error("Error al consultar la cédula:", error);
+                });
+        }, 300);
+    });
+</script>
+{% endblock %}

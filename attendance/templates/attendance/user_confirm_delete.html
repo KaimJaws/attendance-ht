@@ -1,0 +1,54 @@
+{% extends 'attendance/admin_base.html' %}
+
+{% block title %}Confirmar Retiro | Control de Asistencia — E.B. Humberto Tejera{% endblock %}
+
+{% block admin_content %}
+<div class="space-y-6 max-w-xl mx-auto">
+
+    <div>
+        <a href="{% url 'user_list' %}" class="inline-flex items-center gap-1.5 text-sm font-semibold text-slate-500 hover:text-eb-crimson transition">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M10 19l-7-7m0 0l7-7m-7 7h18"></path></svg>
+            Cancelar y Regresar
+        </a>
+    </div>
+
+    <div class="bg-white rounded-3xl shadow-xl border border-amber-200 overflow-hidden">
+        <div class="p-6 sm:p-8 bg-amber-50 border-b border-amber-100 flex items-start gap-4">
+            <span class="p-3 bg-eb-sunDark text-white rounded-2xl shadow-md flex-shrink-0">
+                <svg class="w-7 h-7" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"></path></svg>
+            </span>
+            <div class="space-y-1">
+                <h2 class="text-2xl font-extrabold text-amber-900 font-outfit leading-tight">¿Retirar al Trabajador del Sistema?</h2>
+                <p class="text-sm text-amber-800 font-medium">El trabajador será marcado como retirado lógicamente. Todos sus registros de asistencia permanecerán resguardados.</p>
+            </div>
+        </div>
+
+        <div class="p-6 sm:p-8 space-y-6">
+            <div class="p-4 bg-slate-50 rounded-2xl border border-slate-200 space-y-1">
+                <p class="text-xs uppercase font-bold text-slate-400 tracking-wider">Datos del Trabajador</p>
+                <h4 class="text-lg font-extrabold text-slate-900 font-outfit">{{ worker.full_name }}</h4>
+                <p class="text-xs text-slate-600">Cargo: <strong class="text-slate-800">{{ worker.get_position_display }}</strong></p>
+                <p class="text-xs text-slate-600">Cédula: <span class="font-mono font-semibold text-slate-800">V-{{ worker.identity_card }}</span></p>
+                <p class="text-xs text-slate-600">Correo: <span class="text-slate-800">{{ worker.email }}</span></p>
+                <p class="text-xs text-slate-600">Rol: <span class="uppercase font-bold text-slate-800">{% if worker.role == 'admin' %}Administrador{% else %}Trabajador{% endif %}</span></p>
+            </div>
+
+            <div class="p-3.5 bg-sky-50 border border-sky-200 text-sky-800 rounded-xl text-xs font-medium flex items-start gap-2">
+                <svg class="w-4 h-4 flex-shrink-0 mt-0.5 text-eb-sky" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
+                <span>Esta operación es reversible desde la sección "Ver Personal Retirado".</span>
+            </div>
+
+            <form method="POST" class="flex items-center justify-end gap-3 pt-4 border-t border-slate-100">
+                {% csrf_token %}
+                <a href="{% url 'user_list' %}" class="px-5 py-2.5 text-sm font-semibold text-slate-600 bg-slate-100 hover:bg-slate-200 rounded-xl transition">
+                    No, Cancelar
+                </a>
+                <button type="submit" class="px-6 py-2.5 text-sm font-bold text-white bg-eb-sunDark hover:bg-amber-700 rounded-xl shadow-md transition flex items-center gap-1.5">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M18.364 18.364A9 9 0 005.636 5.636m12.728 12.728A9 9 0 015.636 5.636m12.728 12.728L5.636 5.636"></path></svg>
+                    Sí, Confirmar Retiro
+                </button>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}

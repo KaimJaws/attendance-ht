@@ -1,0 +1,94 @@
+{% extends 'attendance/admin_base.html' %}
+
+{% block title %}Auditoría de Cambios | Control de Asistencia — E.B. Humberto Tejera{% endblock %}
+
+{% block admin_content %}
+<div class="space-y-6">
+
+    <div>
+        <h1 class="text-2xl sm:text-3xl font-extrabold text-slate-900 font-outfit leading-tight">Auditoría de Cambios Manuales</h1>
+        <p class="text-sm text-slate-500 mt-1">Historial inmutable de creaciones y modificaciones manuales de asistencia efectuadas por administradores.</p>
+    </div>
+
+    <div class="bg-white rounded-3xl shadow-sm border border-slate-200 overflow-hidden">
+        <div class="overflow-x-auto">
+            <table class="w-full border-collapse text-left">
+                <thead>
+                    <tr class="border-b border-slate-100 bg-slate-50/70 text-xs font-bold text-slate-400 uppercase tracking-wider">
+                        <th class="py-4 px-5">Administrador</th>
+                        <th class="py-4 px-4">Fecha y Hora</th>
+                        <th class="py-4 px-4">Trabajador Afectado</th>
+                        <th class="py-4 px-4">Fecha Asistencia</th>
+                        <th class="py-4 px-4">Campo</th>
+                        <th class="py-4 px-4">Valor Anterior</th>
+                        <th class="py-4 px-4">Valor Nuevo</th>
+                        <th class="py-4 px-5">Motivo</th>
+                    </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-100 text-sm font-medium text-slate-700">
+                    {% if page_obj %}
+                        {% for log in page_obj %}
+                            <tr class="hover:bg-slate-50/60 transition duration-150">
+                                <td class="py-4 px-5">
+                                    <span class="font-bold text-slate-900">{{ log.admin_user.full_name }}</span>
+                                    <span class="block text-xs text-slate-400 font-mono">V-{{ log.admin_user.identity_card }}</span>
+                                </td>
+                                <td class="py-4 px-4 text-xs text-slate-500 tabular-nums whitespace-nowrap">
+                                    {{ log.timestamp|date:"d/m/Y H:i:s" }}
+                                </td>
+                                <td class="py-4 px-4">
+                                    <span class="text-slate-900 font-semibold block">{{ log.attendance.user.full_name }}</span>
+                                    <span class="text-xs text-slate-400">{{ log.attendance.user.get_position_display }}</span>
+                                </td>
+                                <td class="py-4 px-4 text-xs text-slate-600 tabular-nums font-semibold">
+                                    {{ log.attendance.date|date:"d/m/Y" }}
+                                </td>
+                                <td class="py-4 px-4">
+                                    <span class="px-2.5 py-1 rounded-lg text-xs font-bold uppercase tracking-wider
+                                        {% if log.field_modified == 'creation' %}
+                                            bg-emerald-50 text-eb-green border border-emerald-200
+                                        {% elif log.field_modified == 'status' %}
+                                            bg-blue-50 text-eb-blue border border-blue-200
+                                        {% else %}
+                                            bg-amber-50 text-eb-sunDark border border-amber-200
+                                        {% endif %}">
+                                        {% if log.field_modified == 'creation' %}Creación{% elif log.field_modified == 'check_in' %}Entrada{% elif log.field_modified == 'check_out' %}Salida{% else %}Estado{% endif %}
+                                    </span>
+                                </td>
+                                <td class="py-4 px-4 font-mono text-xs text-slate-500">{{ log.old_value|default:"-" }}</td>
+                                <td class="py-4 px-4 font-mono text-xs text-slate-800 font-semibold">{{ log.new_value|default:"-" }}</td>
+                                <td class="py-4 px-5 text-xs text-slate-600 italic max-w-xs" title="{{ log.reason }}">{{ log.reason }}</td>
+                            </tr>
+                        {% endfor %}
+                    {% else %}
+                        <tr>
+                            <td colspan="8" class="py-10 text-center text-slate-400 font-medium">
+                                No se han registrado cambios manuales de asistencia en el sistema.
+                            </td>
+                        </tr>
+                    {% endif %}
+                </tbody>
+            </table>
+        </div>
+
+        {% if page_obj.has_other_pages %}
+            <div class="p-4 border-t border-slate-100 flex justify-center items-center gap-2 bg-slate-50/40">
+                {% if page_obj.has_previous %}
+                    <a href="?page={{ page_obj.previous_page_number }}" class="px-3 py-2 text-xs font-semibold text-slate-600 bg-white border border-slate-200 hover:bg-slate-100 rounded-xl transition">← Anterior</a>
+                {% endif %}
+                {% for num in page_obj.paginator.page_range %}
+                    {% if page_obj.number == num %}
+                        <span class="px-3 py-2 text-xs font-bold text-white bg-eb-green rounded-xl">{{ num }}</span>
+                    {% elif num > page_obj.number|add:"-3" and num < page_obj.number|add:"3" %}
+                        <a href="?page={{ num }}" class="px-3 py-2 text-xs font-semibold text-slate-600 hover:bg-slate-100 rounded-xl transition">{{ num }}</a>
+                    {% endif %}
+                {% endfor %}
+                {% if page_obj.has_next %}
+                    <a href="?page={{ page_obj.next_page_number }}" class="px-3 py-2 text-xs font-semibold text-slate-600 bg-white border border-slate-200 hover:bg-slate-100 rounded-xl transition">Siguiente →</a>
+                {% endif %}
+            </div>
+        {% endif %}
+    </div>
+
+</div>
+{% endblock %}

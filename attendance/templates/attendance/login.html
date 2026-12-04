@@ -1,0 +1,65 @@
+{% extends 'attendance/base.html' %}
+{% load static %}
+
+{% block title %}Acceso Administrativo | Control de Asistencia — E.B. Humberto Tejera{% endblock %}
+
+{% block content %}
+<div class="flex-grow flex items-center justify-center bg-gradient-to-br from-slate-100 via-white to-sky-50 py-10 px-4 sm:px-6 relative">
+
+    <a href="{% url 'index' %}" class="absolute top-6 left-6 text-sm font-semibold text-slate-600 hover:text-eb-crimson transition flex items-center gap-1.5 bg-white px-4 py-2 rounded-xl border border-slate-200 shadow-sm">
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M10 19l-7-7m0 0l7-7m-7 7h18"></path></svg>
+        Regresar al Reloj
+    </a>
+
+    <div class="w-full max-w-md fade-in">
+        <div class="bg-white rounded-3xl shadow-2xl border border-slate-200 overflow-hidden">
+            <!-- Encabezado institucional -->
+            <div class="bg-gradient-to-r from-eb-crimson to-eb-blue p-7 text-white text-center space-y-3">
+                <div class="w-16 h-16 mx-auto bg-white rounded-2xl p-1.5 shadow-lg flex items-center justify-center">
+                    <img src="{% static 'attendance/icons/escudo_ht.svg' %}" alt="Escudo E.B. Humberto Tejera" class="w-full h-full object-contain">
+                </div>
+                <div>
+                    <p class="text-[11px] font-bold uppercase tracking-widest text-white/85">E.B. "Humberto Tejera" — Mérida</p>
+                    <h2 class="text-2xl font-extrabold font-outfit mt-0.5">Acceso Administrativo</h2>
+                </div>
+            </div>
+
+            <form method="POST" action="{% url 'login' %}" class="p-7 sm:p-8 space-y-5">
+                {% csrf_token %}
+
+                <div>
+                    <label for="email" class="block text-xs font-bold text-slate-500 uppercase tracking-wider mb-2">Correo Electrónico</label>
+                    <div class="relative">
+                        <span class="absolute inset-y-0 left-0 pl-3.5 flex items-center text-slate-400">
+                            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 12a4 4 0 10-8 0 4 4 0 008 0zm0 0v1.5a2.5 2.5 0 005 0V12a9 9 0 10-9 9m4.5-1.206a8.959 8.959 0 01-4.5 1.206"></path></svg>
+                        </span>
+                        <input type="email" name="email" id="email" required autocomplete="email" placeholder="direccion@ebhumbertotejera.edu.ve"
+                            class="w-full pl-11 pr-4 py-3 bg-slate-50 border border-slate-300 text-slate-800 rounded-xl focus:outline-none focus:ring-2 focus:ring-eb-blue focus:border-transparent font-medium transition duration-200">
+                    </div>
+                </div>
+
+                <div>
+                    <label for="password" class="block text-xs font-bold text-slate-500 uppercase tracking-wider mb-2">Contraseña</label>
+                    <div class="relative">
+                        <span class="absolute inset-y-0 left-0 pl-3.5 flex items-center text-slate-400">
+                            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"></path></svg>
+                        </span>
+                        <input type="password" name="password" id="password" required placeholder="••••••••"
+                            class="w-full pl-11 pr-4 py-3 bg-slate-50 border border-slate-300 text-slate-800 rounded-xl focus:outline-none focus:ring-2 focus:ring-eb-blue focus:border-transparent font-medium transition duration-200">
+                    </div>
+                </div>
+
+                <button type="submit"
+                    class="w-full py-3.5 px-6 bg-eb-blue hover:bg-eb-blueDark text-white font-bold rounded-xl shadow-lg shadow-eb-blue/25 transition duration-200 flex items-center justify-center gap-2 cursor-pointer text-base font-outfit">
+                    Iniciar Sesión
+                </button>
+            </form>
+        </div>
+    </div>
+</div>
+
+<script>
+    localStorage.removeItem('sys_suspended');
+    localStorage.removeItem('last_activity_ts');
+</script>
+{% endblock %}

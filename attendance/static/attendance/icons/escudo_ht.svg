@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 132" fill="none">
+  <!-- Sombra / Borde externo dorado -->
+  <path d="M60 6L110 22V64C110 95 87 117 60 126C33 117 10 95 10 64V22L60 6Z" fill="#EAB308" stroke="#D97706" stroke-width="2.5"/>
+  <!-- Fondo Azul Rey / Cielo del escudo -->
+  <path d="M60 11L104 25V63C104 90 83 110 60 119C37 110 16 90 16 63V25L60 11Z" fill="#1D4ED8"/>
+  <!-- Cielo superior -->
+  <path d="M60 11L104 25V58H16V25L60 11Z" fill="#0284C7"/>
+  <!-- Sol naciente -->
+  <circle cx="60" cy="54" r="14" fill="#EAB308"/>
+  <!-- Montañas Sierra Verde de Mérida -->
+  <path d="M16 74L38 48L56 66L74 44L104 74V92C90 105 75 113 60 119C45 113 30 105 16 92V74Z" fill="#15803D"/>
+  <path d="M38 48L46 57L39 60L33 55L38 48Z" fill="#F8FAFC" opacity="0.85"/>
+  <path d="M74 44L83 54L75 57L68 52L74 44Z" fill="#F8FAFC" opacity="0.85"/>
+  <!-- Rombo Rojo Carmesí "EB" y llama -->
+  <path d="M60 60L84 82L60 104L36 82L60 60Z" fill="#D32F2F" stroke="#FFFFFF" stroke-width="2.5"/>
+  <!-- Llama superior -->
+  <path d="M60 22C64 29 67 34 65 40C64 43 62 45 60 45C58 45 56 43 55 40C53 34 56 29 60 22Z" fill="#DC2626" stroke="#EAB308" stroke-width="1.5"/>
+  <!-- Siglas EB -->
+  <text x="60" y="87" text-anchor="middle" fill="#FFFFFF" font-family="Outfit, Inter, sans-serif" font-weight="800" font-size="16" letter-spacing="1">EB</text>
+  <!-- Cinta inferior con iniciales HT -->
+  <rect x="34" y="106" width="52" height="14" rx="4" fill="#FFFFFF" stroke="#D32F2F" stroke-width="1.5"/>
+  <text x="60" y="116" text-anchor="middle" fill="#1E293B" font-family="Inter, sans-serif" font-weight="800" font-size="8.5" letter-spacing="0.8">E.B. H.T.</text>
+</svg>
