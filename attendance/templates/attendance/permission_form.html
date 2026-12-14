@@ -1,0 +1,170 @@
+{% extends 'attendance/admin_base.html' %}
+
+{% block title %}{{ title }} | Control de Asistencia — E.B. Humberto Tejera{% endblock %}
+
+{% block admin_content %}
+<div class="space-y-6 max-w-3xl">
+
+    <div>
+        <a href="{% url 'permission_list' %}" class="inline-flex items-center gap-1.5 text-sm font-semibold text-slate-500 hover:text-ui-coral transition">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M10 19l-7-7m0 0l7-7m-7 7h18"></path></svg>
+            Regresar a Permisos y Vacaciones
+        </a>
+    </div>
+
+    <div class="bg-white rounded-3xl shadow-sm border border-slate-200 overflow-hidden">
+        <div class="h-1.5 w-full bg-gradient-to-r from-ui-coral via-ui-sky to-ui-mountain"></div>
+        <div class="p-6 sm:p-8 border-b border-slate-100 bg-slate-50/50">
+            <h2 class="text-2xl font-extrabold text-slate-900 font-outfit">{{ title }}</h2>
+            <p class="text-sm text-slate-500 mt-1">Durante las fechas asignadas, la matriz identificará al trabajador en color rosa suave sin generar retardos.</p>
+        </div>
+
+        <form method="POST" class="p-6 sm:p-8 space-y-6">
+            {% csrf_token %}
+            {{ form.specific_dates }}
+
+            {% if form.non_field_errors %}
+                <div class="p-4 bg-rose-50 border border-rose-200 text-eb-crimsonDark rounded-2xl text-sm font-medium">
+                    {% for error in form.non_field_errors %}
+                        <p>{{ error }}</p>
+                    {% endfor %}
+                </div>
+            {% endif %}
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-5">
+                <div class="space-y-1.5 sm:col-span-2">
+                    <label class="block text-xs font-bold text-slate-600 uppercase tracking-wider">{{ form.user.label }}</label>
+                    {{ form.user }}
+                    {% if form.user.errors %}<p class="text-xs font-semibold text-eb-crimson mt-1">{{ form.user.errors.0 }}</p>{% endif %}
+                </div>
+
+                <div class="space-y-1.5">
+                    <label class="block text-xs font-bold text-slate-600 uppercase tracking-wider">{{ form.leave_type.label }}</label>
+                    {{ form.leave_type }}
+                    {% if form.leave_type.errors %}<p class="text-xs font-semibold text-eb-crimson mt-1">{{ form.leave_type.errors.0 }}</p>{% endif %}
+                </div>
+
+                <div class="space-y-1.5">
+                    <label class="block text-xs font-bold text-slate-600 uppercase tracking-wider">{{ form.date_mode.label }}</label>
+                    {{ form.date_mode }}
+                    {% if form.date_mode.errors %}<p class="text-xs font-semibold text-eb-crimson mt-1">{{ form.date_mode.errors.0 }}</p>{% endif %}
+                </div>
+            </div>
+
+            <!-- Fecha única -->
+            <div id="mode-single-container" class="p-4 rounded-2xl bg-slate-50 border border-slate-200 space-y-2">
+                <label class="block text-xs font-bold text-slate-600 uppercase tracking-wider">{{ form.single_date.label }}</label>
+                {{ form.single_date }}
+                {% if form.single_date.errors %}<p class="text-xs font-semibold text-eb-crimson mt-1">{{ form.single_date.errors.0 }}</p>{% endif %}
+            </div>
+
+            <!-- Periodo (rango) -->
+            <div id="mode-range-container" class="hidden p-4 rounded-2xl bg-slate-50 border border-slate-200 grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div class="space-y-1.5">
+                    <label class="block text-xs font-bold text-slate-600 uppercase tracking-wider">{{ form.start_date.label }}</label>
+                    {{ form.start_date }}
+                    {% if form.start_date.errors %}<p class="text-xs font-semibold text-eb-crimson mt-1">{{ form.start_date.errors.0 }}</p>{% endif %}
+                </div>
+                <div class="space-y-1.5">
+                    <label class="block text-xs font-bold text-slate-600 uppercase tracking-wider">{{ form.end_date.label }}</label>
+                    {{ form.end_date }}
+                    {% if form.end_date.errors %}<p class="text-xs font-semibold text-eb-crimson mt-1">{{ form.end_date.errors.0 }}</p>{% endif %}
+                </div>
+            </div>
+
+            <!-- Días específicos -->
+            <div id="mode-multiple-container" class="hidden p-4 rounded-2xl bg-slate-50 border border-slate-200 space-y-3">
+                <label class="block text-xs font-bold text-slate-600 uppercase tracking-wider">Agregar Días Específicos</label>
+                <div class="flex flex-wrap items-center gap-2">
+                    <input type="date" id="multi-date-picker" class="px-4 py-2.5 border rounded-xl focus:outline-none focus:ring-2 focus:ring-ui-sky bg-white border-slate-300 text-slate-800 text-sm">
+                    <button type="button" id="btn-add-multi-date" class="px-4 py-2.5 text-xs font-bold text-white bg-ui-mountain hover:bg-ui-mountainDark rounded-xl transition">
+                        + Agregar día
+                    </button>
+                </div>
+                <div id="multi-date-chips" class="flex flex-wrap gap-2 pt-1"></div>
+                {% if form.specific_dates.errors %}<p class="text-xs font-semibold text-eb-crimson mt-1">{{ form.specific_dates.errors.0 }}</p>{% endif %}
+            </div>
+
+            <div class="space-y-1.5">
+                <label class="block text-xs font-bold text-slate-600 uppercase tracking-wider">{{ form.reason.label }}</label>
+                {{ form.reason }}
+                {% if form.reason.errors %}<p class="text-xs font-semibold text-eb-crimson mt-1">{{ form.reason.errors.0 }}</p>{% endif %}
+            </div>
+
+            <div class="pt-5 border-t border-slate-100 flex items-center justify-end gap-3">
+                <a href="{% url 'permission_list' %}" class="px-5 py-2.5 text-sm font-semibold text-slate-600 bg-slate-100 hover:bg-slate-200 rounded-xl transition">
+                    Cancelar
+                </a>
+                <button type="submit" class="px-6 py-2.5 text-sm font-bold text-white bg-ui-skyDark hover:bg-ui-mountain rounded-xl shadow-md transition flex items-center gap-2">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 13l4 4L19 7"></path></svg>
+                    Guardar Registro
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    document.addEventListener('DOMContentLoaded', function () {
+        const modeSelect = document.getElementById('id_date_mode');
+        const singleBox = document.getElementById('mode-single-container');
+        const rangeBox = document.getElementById('mode-range-container');
+        const multiBox = document.getElementById('mode-multiple-container');
+
+        const hiddenSpecific = document.getElementById('id_specific_dates');
+        const picker = document.getElementById('multi-date-picker');
+        const btnAdd = document.getElementById('btn-add-multi-date');
+        const chipsContainer = document.getElementById('multi-date-chips');
+
+        let selectedDates = (hiddenSpecific.value || '')
+            .split(',')
+            .map(s => s.trim())
+            .filter(Boolean);
+
+        function renderChips() {
+            selectedDates = Array.from(new Set(selectedDates)).sort();
+            hiddenSpecific.value = selectedDates.join(',');
+            chipsContainer.innerHTML = '';
+
+            if (selectedDates.length === 0) {
+                chipsContainer.innerHTML = '<span class="text-xs text-slate-400">No hay días agregados aún.</span>';
+                return;
+            }
+
+            selectedDates.forEach(dateStr => {
+                const chip = document.createElement('span');
+                chip.className = 'inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-pink-50 text-pink-900 border border-pink-200 font-mono';
+                chip.innerHTML = `<span>${dateStr}</span><button type="button" class="text-pink-700 hover:text-pink-950 font-black" data-date="${dateStr}">×</button>`;
+                chip.querySelector('button').addEventListener('click', function () {
+                    const target = this.getAttribute('data-date');
+                    selectedDates = selectedDates.filter(d => d !== target);
+                    renderChips();
+                });
+                chipsContainer.appendChild(chip);
+            });
+        }
+
+        btnAdd.addEventListener('click', function () {
+            if (!picker.value) return;
+            if (!selectedDates.includes(picker.value)) {
+                selectedDates.push(picker.value);
+                renderChips();
+            }
+            picker.value = '';
+        });
+
+        function toggleModeContainers() {
+            const mode = modeSelect.value;
+            singleBox.classList.toggle('hidden', mode !== 'single');
+            rangeBox.classList.toggle('hidden', mode !== 'range');
+            multiBox.classList.toggle('hidden', mode !== 'multiple');
+        }
+
+        renderChips();
+        toggleModeContainers();
+        modeSelect.addEventListener('change', toggleModeContainers);
+    });
+</script>
+{% endblock %}

@@ -20,6 +20,13 @@ urlpatterns = [
     path('admin-panel/users/<int:user_id>/edit/', views.user_edit, name='user_edit'),
     path('admin-panel/users/<int:user_id>/delete/', views.user_delete, name='user_delete'),
     path('admin-panel/users/<int:user_id>/restore/', views.user_restore, name='user_restore'),
+    path('admin-panel/users/<int:user_id>/send-qr/', views.user_send_qr, name='user_send_qr'),
+
+    # Módulo de permisos y vacaciones
+    path('admin-panel/permissions/', views.permission_list, name='permission_list'),
+    path('admin-panel/permissions/new/', views.permission_create, name='permission_create'),
+    path('admin-panel/permissions/<int:permission_id>/edit/', views.permission_edit, name='permission_edit'),
+    path('admin-panel/permissions/<int:permission_id>/delete/', views.permission_delete, name='permission_delete'),
 
     # Gestión de asistencia, edición manual, auditoría y exportaciones
     path('admin-panel/attendance/', views.attendance_management, name='attendance_management'),

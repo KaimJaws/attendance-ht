@@ -6,7 +6,7 @@
 <div class="space-y-6">
 
     <div>
-        <a href="{% url 'attendance_management' %}" class="inline-flex items-center gap-1.5 text-sm font-semibold text-slate-500 hover:text-eb-crimson transition">
+        <a href="{% url 'attendance_management' %}" class="inline-flex items-center gap-1.5 text-sm font-semibold text-slate-500 hover:text-ui-coral transition">
             <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M10 19l-7-7m0 0l7-7m-7 7h18"></path></svg>
             Regresar a la Matriz de Asistencia
         </a>
@@ -14,13 +14,13 @@
 
     <!-- Ficha del Trabajador y Fecha -->
     <div class="bg-white rounded-3xl shadow-sm border border-slate-200 overflow-hidden">
-        <div class="h-1.5 w-full bg-gradient-to-r from-eb-crimson to-eb-blue"></div>
+        <div class="h-1.5 w-full bg-gradient-to-r from-ui-coral via-ui-sky to-ui-mountain"></div>
         <div class="p-6 border-b border-slate-100 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
             <div>
                 <h2 class="text-2xl font-extrabold text-slate-900 font-outfit">Modificación de Asistencia Manual</h2>
                 <p class="text-sm text-slate-500 mt-0.5">Toda creación o edición genera un registro obligatorio en la auditoría de cambios.</p>
             </div>
-            <div class="px-4 py-2 bg-blue-50 border border-blue-200 rounded-xl text-xs font-bold text-eb-blueDark tabular-nums">
+            <div class="px-4 py-2 bg-ui-skySoft border border-sky-200 rounded-xl text-xs font-bold text-ui-skyDark tabular-nums">
                 {{ target_date|date:"l, d \d\e F \d\e Y" }}
             </div>
         </div>
@@ -35,7 +35,7 @@
             </div>
             <div>
                 <span class="text-xs font-bold uppercase text-slate-400 block">Cargo Institucional</span>
-                <span class="font-semibold text-eb-blue">{{ employee.get_position_display }}</span>
+                <span class="font-semibold text-ui-skyDark">{{ employee.get_position_display }}</span>
             </div>
         </div>
     </div>
@@ -58,6 +58,8 @@
                                 bg-emerald-50 border-emerald-200 text-emerald-900
                             {% elif record.status == 'NCO' %}
                                 bg-sky-50 border-sky-200 text-sky-900
+                            {% elif record.status == 'JUS' %}
+                                bg-purple-50 border-purple-300 text-purple-900
                             {% else %}
                                 bg-rose-50 border-rose-200 text-rose-900
                             {% endif %}">
@@ -68,8 +70,8 @@
                             </div>
 
                             <div class="text-sm font-mono font-bold tabular-nums">
-                                Entrada: {% if record.check_in %}{{ record.check_in|time:"H:i" }}{% else %}--:--{% endif %}
-                                | Salida: {% if record.check_out %}{{ record.check_out|time:"H:i" }}{% else %}--:--{% endif %}
+                                Entrada: {% if record.check_in %}{{ record.check_in|time:"h:i A" }}{% else %}--:--{% endif %}
+                                | Salida: {% if record.check_out %}{{ record.check_out|time:"h:i A" }}{% else %}--:--{% endif %}
                             </div>
 
                             <div class="flex items-center justify-end gap-2 pt-2 border-t border-black/10">
@@ -113,14 +115,16 @@
 
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-5">
                     <div class="space-y-1.5">
-                        <label class="block text-xs font-bold text-slate-600 uppercase tracking-wider">{{ form.check_in.label }}</label>
+                        <label for="id_check_in" class="block text-xs font-bold text-slate-600 uppercase tracking-wider">{{ form.check_in.label }} (12h AM/PM)</label>
                         {{ form.check_in }}
+                        <p class="text-[11px] text-slate-400">Escriba la hora y presione <strong>A</strong> (AM) o <strong>P</strong> (PM).</p>
                         {% if form.check_in.errors %}<p class="text-xs font-semibold text-eb-crimson mt-1">{{ form.check_in.errors.0 }}</p>{% endif %}
                     </div>
 
                     <div class="space-y-1.5">
-                        <label class="block text-xs font-bold text-slate-600 uppercase tracking-wider">{{ form.check_out.label }}</label>
+                        <label for="id_check_out" class="block text-xs font-bold text-slate-600 uppercase tracking-wider">{{ form.check_out.label }} (12h AM/PM)</label>
                         {{ form.check_out }}
+                        <p class="text-[11px] text-slate-400">Escriba la hora y presione <strong>A</strong> (AM) o <strong>P</strong> (PM).</p>
                         {% if form.check_out.errors %}<p class="text-xs font-semibold text-eb-crimson mt-1">{{ form.check_out.errors.0 }}</p>{% endif %}
                     </div>
 
@@ -128,6 +132,9 @@
                         <label class="block text-xs font-bold text-slate-600 uppercase tracking-wider">{{ form.status.label }}</label>
                         {{ form.status }}
                         {% if form.status.errors %}<p class="text-xs font-semibold text-eb-crimson mt-1">{{ form.status.errors.0 }}</p>{% endif %}
+                        <p id="justified-help-note" class="hidden text-xs font-medium text-purple-800 bg-purple-50 border border-purple-200 rounded-xl px-3 py-2 mt-2">
+                            El estado <strong>Justificado</strong> registra una falta justificada y no permite ingresar hora de entrada ni de salida.
+                        </p>
                     </div>
 
                     <div class="space-y-1.5 sm:col-span-2">
@@ -143,7 +150,7 @@
                     <a href="{% url 'attendance_management' %}" class="px-5 py-2.5 text-sm font-semibold text-slate-600 bg-slate-100 hover:bg-slate-200 rounded-xl transition">
                         Volver
                     </a>
-                    <button type="submit" class="px-6 py-2.5 text-sm font-bold text-white bg-eb-blue hover:bg-eb-blueDark rounded-xl shadow-md transition flex items-center gap-2">
+                    <button type="submit" class="px-6 py-2.5 text-sm font-bold text-white bg-ui-skyDark hover:bg-ui-mountain rounded-xl shadow-md transition flex items-center gap-2">
                         <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 13l4 4L19 7"></path></svg>
                         {% if editing_record_id %}Guardar Cambios{% else %}Registrar Marca{% endif %}
                     </button>
@@ -153,4 +160,126 @@
 
     </div>
 </div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    document.addEventListener('DOMContentLoaded', function () {
+        const statusSelect = document.getElementById('id_status');
+        const checkInInput = document.getElementById('id_check_in');
+        const checkOutInput = document.getElementById('id_check_out');
+        const justifiedNote = document.getElementById('justified-help-note');
+
+        function normalize12hDigits(rawDigits) {
+            const out = [];
+            for (const ch of rawDigits) {
+                if (out.length === 0) {
+                    if (ch >= '2' && ch <= '9') {
+                        out.push('0', ch);
+                    } else {
+                        out.push(ch);
+                    }
+                } else if (out.length === 1) {
+                    if (out[0] === '0') {
+                        if (ch >= '1' && ch <= '9') out.push(ch);
+                    } else if (out[0] === '1') {
+                        if (ch >= '0' && ch <= '2') out.push(ch);
+                    }
+                } else if (out.length === 2) {
+                    if (ch >= '0' && ch <= '5') out.push(ch);
+                } else if (out.length === 3) {
+                    out.push(ch);
+                }
+                if (out.length >= 4) break;
+            }
+            return out.join('');
+        }
+
+        function formatDigitsWithPeriod(rawDigits, ampm) {
+            const digits = normalize12hDigits(rawDigits);
+            if (!digits) return '';
+            if (digits === '0') return '';
+            let hh = '';
+            let mm = '';
+            if (digits.length === 1) {
+                hh = '0' + digits;
+                mm = '00';
+            } else {
+                hh = digits.slice(0, 2);
+                mm = digits.slice(2, 4).padEnd(2, '0');
+            }
+            return ampm ? `${hh}:${mm} ${ampm}` : `${hh}:${mm}`;
+        }
+
+        function attach12hBehavior(input) {
+            input.addEventListener('keydown', function (e) {
+                const key = e.key;
+                if (key === 'a' || key === 'A' || key === 'p' || key === 'P') {
+                    e.preventDefault();
+                    const ampm = (key === 'a' || key === 'A') ? 'AM' : 'PM';
+                    const digits = normalize12hDigits(input.value.replace(/\D/g, ''));
+                    const formatted = formatDigitsWithPeriod(digits, ampm);
+                    if (formatted) {
+                        input.value = formatted;
+                    }
+                }
+            });
+
+            input.addEventListener('input', function () {
+                const raw = input.value.toUpperCase();
+                let ampm = '';
+                if (raw.includes('P')) ampm = 'PM';
+                else if (raw.includes('A')) ampm = 'AM';
+
+                const digits = normalize12hDigits(raw.replace(/\D/g, ''));
+                if (!digits) {
+                    input.value = '';
+                    return;
+                }
+
+                if (ampm) {
+                    input.value = formatDigitsWithPeriod(digits, ampm);
+                    return;
+                }
+
+                if (digits.length <= 2) {
+                    input.value = digits;
+                } else {
+                    input.value = `${digits.slice(0, 2)}:${digits.slice(2)}`;
+                }
+            });
+
+            input.addEventListener('blur', function () {
+                const raw = input.value.trim().toUpperCase();
+                if (!raw) return;
+                let ampm = '';
+                if (raw.includes('PM') || raw.endsWith('P')) ampm = 'PM';
+                else if (raw.includes('AM') || raw.endsWith('A')) ampm = 'AM';
+                const digits = normalize12hDigits(raw.replace(/\D/g, ''));
+                input.value = formatDigitsWithPeriod(digits, ampm || 'AM');
+            });
+        }
+
+        attach12hBehavior(checkInInput);
+        attach12hBehavior(checkOutInput);
+
+        function toggleTimeFieldsForStatus() {
+            const isJustified = statusSelect.value === 'JUS';
+            [checkInInput, checkOutInput].forEach(input => {
+                if (isJustified) {
+                    input.value = '';
+                    input.disabled = true;
+                    input.classList.add('opacity-50', 'cursor-not-allowed');
+                } else {
+                    input.disabled = false;
+                    input.classList.remove('opacity-50', 'cursor-not-allowed');
+                }
+            });
+            justifiedNote.classList.toggle('hidden', !isJustified);
+        }
+
+        toggleTimeFieldsForStatus();
+        statusSelect.addEventListener('change', toggleTimeFieldsForStatus);
+    });
+</script>
 {% endblock %}

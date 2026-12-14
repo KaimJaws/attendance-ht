@@ -27,7 +27,7 @@
                     <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path></svg>
                     Ver Personal Retirado
                 </a>
-                <a href="{% url 'user_create' %}" class="px-4 py-2.5 text-sm font-semibold text-white bg-eb-blue hover:bg-eb-blueDark rounded-xl transition duration-200 shadow-sm flex items-center gap-2">
+                <a href="{% url 'user_create' %}" class="px-4 py-2.5 text-sm font-semibold text-white bg-ui-skyDark hover:bg-ui-mountain rounded-xl transition duration-200 shadow-sm flex items-center gap-2">
                     <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M18 9v3m0 0v3m0-3h3m-3 0h-3m-2-5a4 4 0 11-8 0 4 4 0 018 0zM3 20a6 6 0 0112 0v1H3v-1z"></path></svg>
                     Nuevo Trabajador
                 </a>
@@ -47,11 +47,11 @@
         <div class="flex-grow">
             <label for="q" class="block text-xs font-bold text-slate-500 uppercase tracking-wider mb-1">Buscar trabajador</label>
             <input type="text" name="q" id="q" value="{{ search_query }}" placeholder="Nombre, cédula, correo o cargo..."
-                class="w-full px-4 py-2.5 bg-slate-50 border border-slate-300 rounded-xl text-sm text-slate-800 focus:outline-none focus:ring-2 focus:ring-eb-blue">
+                class="w-full px-4 py-2.5 bg-slate-50 border border-slate-300 rounded-xl text-sm text-slate-800 focus:outline-none focus:ring-2 focus:ring-ui-sky">
         </div>
         <div class="md:w-80">
             <label for="position" class="block text-xs font-bold text-slate-500 uppercase tracking-wider mb-1">Filtrar por Cargo</label>
-            <select name="position" id="position" class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-300 rounded-xl text-sm text-slate-800 focus:outline-none focus:ring-2 focus:ring-eb-blue">
+            <select name="position" id="position" class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-300 rounded-xl text-sm text-slate-800 focus:outline-none focus:ring-2 focus:ring-ui-sky">
                 <option value="">Todos los cargos</option>
                 {% for group_name, positions in position_groups %}
                     <optgroup label="{{ group_name }}">
@@ -60,10 +60,17 @@
                         {% endfor %}
                     </optgroup>
                 {% endfor %}
+                {% if custom_positions %}
+                    <optgroup label="Cargos Personalizados">
+                        {% for pos in custom_positions %}
+                            <option value="{{ pos }}" {% if position_filter == pos %}selected{% endif %}>{{ pos }}</option>
+                        {% endfor %}
+                    </optgroup>
+                {% endif %}
             </select>
         </div>
         <div class="flex items-center gap-2">
-            <button type="submit" class="px-5 py-2.5 bg-eb-blue hover:bg-eb-blueDark text-white text-sm font-semibold rounded-xl transition">
+            <button type="submit" class="px-5 py-2.5 bg-ui-skyDark hover:bg-ui-mountain text-white text-sm font-semibold rounded-xl transition">
                 Filtrar
             </button>
             {% if search_query or position_filter %}
@@ -81,7 +88,7 @@
                 <thead>
                     <tr class="border-b border-slate-100 text-xs font-bold text-slate-400 uppercase tracking-wider bg-slate-50/70">
                         <th class="py-4 px-5">Trabajador</th>
-                        <th class="py-4 px-4">Cargo Institucional</th>
+                        <th class="py-4 px-4">Cargo y Horario</th>
                         <th class="py-4 px-4">Cédula</th>
                         <th class="py-4 px-4">Contacto</th>
                         <th class="py-4 px-4">Rol de Acceso</th>
@@ -112,9 +119,14 @@
                                     </div>
                                 </td>
                                 <td class="py-4 px-4">
-                                    <span class="inline-flex items-center px-2.5 py-1 rounded-lg text-xs font-semibold bg-slate-100 text-slate-700 border border-slate-200">
-                                        {{ item.get_position_display }}
-                                    </span>
+                                    <div class="flex flex-col items-start gap-1">
+                                        <span class="inline-flex items-center px-2.5 py-1 rounded-lg text-xs font-semibold bg-slate-100 text-slate-700 border border-slate-200">
+                                            {{ item.get_position_display }}
+                                        </span>
+                                        <span class="text-[11px] font-semibold text-ui-skyDark">
+                                            Horario {{ item.get_work_schedule_display }}
+                                        </span>
+                                    </div>
                                 </td>
                                 <td class="py-4 px-4 text-slate-700 font-mono text-xs font-semibold">
                                     V-{{ item.identity_card }}
@@ -166,7 +178,14 @@
                                             </button>
                                         </form>
                                     {% else %}
-                                        <a href="{% url 'user_edit' item.id %}" class="inline-flex items-center p-2 text-slate-500 hover:text-eb-blue hover:bg-blue-50 rounded-xl transition duration-200" title="Editar trabajador">
+                                        <form method="POST" action="{% url 'user_send_qr' item.id %}" class="inline">
+                                            {% csrf_token %}
+                                            <button type="submit" class="inline-flex items-center gap-1 px-2.5 py-2 text-xs font-bold text-ui-mountain bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 rounded-xl transition duration-200" title="Enviar código QR por correo">
+                                                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"></path></svg>
+                                                Enviar QR
+                                            </button>
+                                        </form>
+                                        <a href="{% url 'user_edit' item.id %}" class="inline-flex items-center p-2 text-slate-500 hover:text-ui-skyDark hover:bg-sky-50 rounded-xl transition duration-200" title="Editar trabajador">
                                             <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h10a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"></path></svg>
                                         </a>
                                         <a href="{% url 'user_delete' item.id %}" class="inline-flex items-center p-2 text-slate-500 hover:text-eb-crimson hover:bg-rose-50 rounded-xl transition duration-200" title="Retirar trabajador">

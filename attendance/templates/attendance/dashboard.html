@@ -16,27 +16,27 @@
         </div>
 
         <div class="flex flex-wrap items-center gap-3">
-            <a href="{% url 'user_create' %}" class="px-4 py-2.5 bg-eb-blue hover:bg-eb-blueDark text-white font-semibold rounded-xl shadow-sm transition duration-200 flex items-center gap-2 text-sm">
+            <a href="{% url 'user_create' %}" class="px-4 py-2.5 bg-ui-skyDark hover:bg-ui-mountain text-white font-semibold rounded-xl shadow-sm transition duration-200 flex items-center gap-2 text-sm">
                 <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M18 9v3m0 0v3m0-3h3m-3 0h-3m-2-5a4 4 0 11-8 0 4 4 0 018 0zM3 20a6 6 0 0112 0v1H3v-1z"></path></svg>
                 Registrar Trabajador
             </a>
-            <a href="{% url 'attendance_management' %}" class="px-4 py-2.5 bg-slate-900 hover:bg-slate-800 text-white font-semibold rounded-xl shadow-sm transition duration-200 flex items-center gap-2 text-sm">
-                <svg class="w-4 h-4 text-eb-sun" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"></path></svg>
+            <a href="{% url 'attendance_management' %}" class="px-4 py-2.5 bg-ui-mountainDeep hover:bg-ui-mountainDark text-white font-semibold rounded-xl shadow-sm transition duration-200 flex items-center gap-2 text-sm">
+                <svg class="w-4 h-4 text-sky-300" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"></path></svg>
                 Matriz de Asistencias
             </a>
         </div>
     </div>
 
     <!-- Tarjetas de Métricas del Día -->
-    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
+    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
         <div class="bg-white rounded-2xl p-5 shadow-sm border border-slate-200 border-t-4 border-t-eb-blue flex items-center justify-between">
             <div class="space-y-1">
                 <p class="text-xs uppercase font-bold text-slate-400 tracking-wider">Personal Habilitado</p>
                 <h3 class="text-3xl font-black text-slate-900 font-outfit tabular-nums">{{ total_users }}</h3>
                 <p class="text-xs text-slate-500">Registran asistencia</p>
             </div>
-            <span class="p-3.5 bg-blue-50 text-eb-blue rounded-2xl">
-                <svg class="w-7 h-7" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z"></path></svg>
+            <span class="p-3 bg-blue-50 text-eb-blue rounded-2xl">
+                <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z"></path></svg>
             </span>
         </div>
 
@@ -46,8 +46,8 @@
                 <h3 class="text-3xl font-black text-eb-green font-outfit tabular-nums">{{ attended_today }}</h3>
                 <p class="text-xs text-slate-500">Con entrada firmada</p>
             </div>
-            <span class="p-3.5 bg-emerald-50 text-eb-green rounded-2xl">
-                <svg class="w-7 h-7" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
+            <span class="p-3 bg-emerald-50 text-eb-green rounded-2xl">
+                <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
             </span>
         </div>
 
@@ -57,8 +57,8 @@
                 <h3 class="text-3xl font-black text-eb-sky font-outfit tabular-nums">{{ checked_out_today }}</h3>
                 <p class="text-xs text-slate-500">Última marca completa (CO)</p>
             </div>
-            <span class="p-3.5 bg-sky-50 text-eb-sky rounded-2xl">
-                <svg class="w-7 h-7" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1"></path></svg>
+            <span class="p-3 bg-sky-50 text-eb-sky rounded-2xl">
+                <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1"></path></svg>
             </span>
         </div>
 
@@ -68,8 +68,19 @@
                 <h3 class="text-3xl font-black text-eb-sunDark font-outfit tabular-nums">{{ no_checkout_today }}</h3>
                 <p class="text-xs text-slate-500">En jornada (CI / NCO)</p>
             </div>
-            <span class="p-3.5 bg-amber-50 text-eb-sunDark rounded-2xl">
-                <svg class="w-7 h-7" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"></path></svg>
+            <span class="p-3 bg-amber-50 text-eb-sunDark rounded-2xl">
+                <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"></path></svg>
+            </span>
+        </div>
+
+        <div class="bg-white rounded-2xl p-5 shadow-sm border border-slate-200 border-t-4 border-t-eb-crimson flex items-center justify-between">
+            <div class="space-y-1">
+                <p class="text-xs uppercase font-bold text-slate-400 tracking-wider">Retardados Hoy</p>
+                <h3 class="text-3xl font-black text-eb-crimson font-outfit tabular-nums">{{ tardy_today }}</h3>
+                <p class="text-xs text-slate-500">Entrada fuera de horario</p>
+            </div>
+            <span class="p-3 bg-rose-50 text-eb-crimson rounded-2xl">
+                <svg class="w-6 h-6" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7 4a1 1 0 11-2 0 1 1 0 012 0zm-1-9a1 1 0 00-1 1v4a1 1 0 102 0V6a1 1 0 00-1-1z" clip-rule="evenodd"></path></svg>
             </span>
         </div>
     </div>
@@ -83,7 +94,7 @@
                     <h3 class="text-xl font-bold text-slate-900 font-outfit">Marcas Recientes de Hoy</h3>
                     <p class="text-xs text-slate-500">Últimos registros efectuados en el reloj institucional</p>
                 </div>
-                <a href="{% url 'attendance_management' %}" class="text-xs font-bold text-eb-blue hover:text-eb-blueDark transition flex items-center gap-1">
+                <a href="{% url 'attendance_management' %}" class="text-xs font-bold text-ui-skyDark hover:text-ui-mountain transition flex items-center gap-1">
                     Ver matriz completa
                     <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"></path></svg>
                 </a>
@@ -136,6 +147,10 @@
                                         {% elif record.status == 'NCO' %}
                                             <span class="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-bold bg-sky-50 text-eb-sky border border-sky-200">
                                                 Sin Salida
+                                            </span>
+                                        {% elif record.status == 'JUS' %}
+                                            <span class="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-bold bg-purple-50 text-purple-800 border border-purple-200">
+                                                Justificado
                                             </span>
                                         {% else %}
                                             <span class="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-bold bg-rose-50 text-eb-crimson border border-rose-200">
@@ -194,21 +209,25 @@
             </div>
 
             <!-- Tarjeta de Accesos Directos -->
-            <div class="bg-slate-900 text-white rounded-3xl p-6 shadow-lg space-y-4">
+            <div class="bg-gradient-to-br from-ui-mountainDeep to-ui-mountainDark text-white rounded-3xl p-6 shadow-lg space-y-4">
                 <div>
                     <h4 class="text-lg font-bold font-outfit">Accesos Rápidos</h4>
-                    <p class="text-xs text-slate-400 mt-1">Accede directamente a la configuración horaria, auditoría o nómina del plantel.</p>
+                    <p class="text-xs text-emerald-100/75 mt-1">Accede directamente a la configuración horaria, permisos, auditoría o nómina del plantel.</p>
                 </div>
                 <div class="space-y-2.5">
-                    <a href="{% url 'user_list' %}" class="w-full py-2.5 px-4 bg-slate-800 hover:bg-slate-700 border border-slate-700 rounded-xl text-xs font-semibold flex items-center justify-between transition">
+                    <a href="{% url 'user_list' %}" class="w-full py-2.5 px-4 bg-white/10 hover:bg-white/20 border border-white/15 rounded-xl text-xs font-semibold flex items-center justify-between transition">
                         <span>Directorio de Personal</span>
                         <span>→</span>
                     </a>
-                    <a href="{% url 'attendance_management' %}" class="w-full py-2.5 px-4 bg-slate-800 hover:bg-slate-700 border border-slate-700 rounded-xl text-xs font-semibold flex items-center justify-between transition">
-                        <span>Hora Límite de Salida ({{ config.max_checkout_time|time:"H:i" }})</span>
+                    <a href="{% url 'attendance_management' %}" class="w-full py-2.5 px-4 bg-white/10 hover:bg-white/20 border border-white/15 rounded-xl text-xs font-semibold flex items-center justify-between transition">
+                        <span>Hora Límite de Salida ({{ config.max_checkout_time|time:"h:i A" }})</span>
                         <span>→</span>
                     </a>
-                    <a href="{% url 'admin_changelogs' %}" class="w-full py-2.5 px-4 bg-slate-800 hover:bg-slate-700 border border-slate-700 rounded-xl text-xs font-semibold flex items-center justify-between transition">
+                    <a href="{% url 'permission_list' %}" class="w-full py-2.5 px-4 bg-white/10 hover:bg-white/20 border border-white/15 rounded-xl text-xs font-semibold flex items-center justify-between transition">
+                        <span>Permisos y Vacaciones</span>
+                        <span>→</span>
+                    </a>
+                    <a href="{% url 'admin_changelogs' %}" class="w-full py-2.5 px-4 bg-white/10 hover:bg-white/20 border border-white/15 rounded-xl text-xs font-semibold flex items-center justify-between transition">
                         <span>Auditoría de Cambios Manuales</span>
                         <span>→</span>
                     </a>

@@ -1,3 +1,6 @@
+import datetime
+import uuid
+
 from django.contrib.auth.models import AbstractBaseUser, BaseUserManager, PermissionsMixin
 from django.core.validators import MaxValueValidator, MinValueValidator, RegexValidator
 from django.db import models
@@ -31,7 +34,10 @@ class ActiveUserManager(BaseUserManager):
             full_name=full_name,
             **extra_fields,
         )
-        user.set_password(password)
+        if password:
+            user.set_password(password)
+        else:
+            user.set_unusable_password()
         user.save(using=self._db)
         return user
 
@@ -66,6 +72,16 @@ class CustomUser(AbstractBaseUser, PermissionsMixin):
         ('worker', 'Trabajador'),
     )
 
+    SCHEDULE_CHOICES = (
+        ('matutino', 'Matutino'),
+        ('vespertino', 'Vespertino'),
+    )
+
+    TARDINESS_CUTOFFS = {
+        'matutino': datetime.time(7, 45, 0),
+        'vespertino': datetime.time(10, 15, 0),
+    }
+
     POSITION_GROUPS = (
         ('Dirección', (
             'Director(a)',
@@ -75,6 +91,8 @@ class CustomUser(AbstractBaseUser, PermissionsMixin):
             'Subdirector(a) Administrativo(a)',
             'Personal Administrativo',
             'Personal Operativo (Obrero)',
+            'Cocinera / Personal de Cocina (CNAE)',
+            'Vigilante',
         )),
         ('Área Académica y Docente', (
             'Subdirector(a) Académico(a)',
@@ -118,12 +136,27 @@ class CustomUser(AbstractBaseUser, PermissionsMixin):
     is_studying = models.BooleanField(default=False)
     current_study_program = models.CharField(max_length=250, null=True, blank=True)
 
-    # Cargo institucional (Organigrama MPPE y personal obrero)
+    # Cargo institucional (acepta cargos del organigrama MPPE o personalizados)
     position = models.CharField(
         max_length=100,
-        choices=POSITION_CHOICES,
         default='Docente',
         verbose_name='Cargo Institucional',
+    )
+
+    # Turno / horario para control de retardos
+    work_schedule = models.CharField(
+        max_length=15,
+        choices=SCHEDULE_CHOICES,
+        default='matutino',
+        verbose_name='Horario / Turno',
+    )
+
+    # Identificador QR único para lectura futura de asistencia
+    qr_token = models.UUIDField(
+        default=uuid.uuid4,
+        unique=True,
+        editable=False,
+        verbose_name='Token QR',
     )
 
     # Acceso y marcación de asistencia
@@ -147,6 +180,13 @@ class CustomUser(AbstractBaseUser, PermissionsMixin):
 
     def __str__(self):
         return f"{self.full_name} ({self.identity_card})"
+
+    def get_position_display(self):
+        return self.position
+
+    def get_tardiness_cutoff(self):
+        """Retorna la hora máxima puntual (ya con 15 min incluidos) según el turno."""
+        return self.TARDINESS_CUTOFFS.get(self.work_schedule, datetime.time(7, 45, 0))
 
     def soft_delete(self):
         """Marca al trabajador como retirado lógicamente sin eliminar su historial."""
@@ -184,6 +224,7 @@ class Attendance(models.Model):
         ('CO', 'Asistió completo (Checked Out)'),
         ('NCO', 'No firmó salida (No Checked Out)'),
         ('ABS', 'No asistió (Absent)'),
+        ('JUS', 'Falta Justificada (Justificado)'),
     )
 
     user = models.ForeignKey(CustomUser, on_delete=models.CASCADE, related_name='attendances')
@@ -232,6 +273,26 @@ class Attendance(models.Model):
         """Obtiene todas las marcas de un trabajador en una fecha ordenadas por entrada."""
         return cls.objects.filter(user=user, date=date).order_by('check_in')
 
+    @classmethod
+    def evaluate_day_tardiness(cls, user, records, has_leave=False):
+        """
+        Evalúa si el trabajador tuvo retardo en la jornada según su primera entrada
+        válida y su horario (Matutino <= 07:45, Vespertino <= 10:15).
+        Si tiene permiso/vacaciones activos ese día, no se contabiliza retardo.
+        """
+        if has_leave:
+            return False, None
+        valid_check_ins = [
+            r.check_in
+            for r in records
+            if r.check_in is not None and r.status not in ('ABS', 'JUS')
+        ]
+        if not valid_check_ins:
+            return False, None
+        first_in = min(valid_check_ins)
+        cutoff = user.get_tardiness_cutoff()
+        return first_in > cutoff, first_in
+
 
 class AttendanceChangeLog(models.Model):
     """
@@ -248,3 +309,109 @@ class AttendanceChangeLog(models.Model):
 
     def __str__(self):
         return f"Log de Cambio #{self.id} - Admin: {self.admin_user.full_name}"
+
+
+class WorkerPermission(models.Model):
+    """
+    Registro de permisos y vacaciones asignados al personal institucional.
+    """
+
+    LEAVE_TYPE_CHOICES = (
+        ('PER', 'De permiso'),
+        ('VAC', 'De vacaciones'),
+    )
+    DATE_MODE_CHOICES = (
+        ('single', 'Fecha única'),
+        ('range', 'Periodo (Rango de fechas)'),
+        ('multiple', 'Días específicos'),
+    )
+
+    user = models.ForeignKey(
+        CustomUser,
+        on_delete=models.CASCADE,
+        related_name='permissions',
+        verbose_name='Trabajador',
+    )
+    leave_type = models.CharField(
+        max_length=3,
+        choices=LEAVE_TYPE_CHOICES,
+        default='PER',
+        verbose_name='Tipo',
+    )
+    date_mode = models.CharField(
+        max_length=10,
+        choices=DATE_MODE_CHOICES,
+        default='single',
+        verbose_name='Modalidad de Fechas',
+    )
+    start_date = models.DateField(null=True, blank=True, verbose_name='Fecha de Inicio')
+    end_date = models.DateField(null=True, blank=True, verbose_name='Fecha de Fin')
+    reason = models.TextField(verbose_name='Motivo / Observación')
+    created_by = models.ForeignKey(
+        CustomUser,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name='created_permissions',
+    )
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ['-created_at', '-id']
+
+    def __str__(self):
+        return f"{self.get_leave_type_display()} — {self.user.full_name}"
+
+    def sync_days(self, dates_list):
+        """Sincroniza los días normalizados en WorkerPermissionDay."""
+        unique_dates = sorted(set(dates_list))
+        self.days.all().delete()
+        WorkerPermissionDay.objects.bulk_create([
+            WorkerPermissionDay(permission=self, user=self.user, date=d)
+            for d in unique_dates
+        ])
+        if unique_dates:
+            self.start_date = unique_dates[0]
+            self.end_date = unique_dates[-1]
+            self.save(update_fields=['start_date', 'end_date'])
+
+    def get_dates_list(self):
+        return list(self.days.values_list('date', flat=True).order_by('date'))
+
+    def get_dates_display(self):
+        dates = self.get_dates_list()
+        if not dates:
+            return '-'
+        if self.date_mode == 'single' or len(dates) == 1:
+            return dates[0].strftime('%d/%m/%Y')
+        if self.date_mode == 'range':
+            return f"{dates[0].strftime('%d/%m/%Y')} al {dates[-1].strftime('%d/%m/%Y')} ({len(dates)} días)"
+        formatted = ', '.join(d.strftime('%d/%m/%Y') for d in dates[:4])
+        if len(dates) > 4:
+            formatted += f" (+{len(dates) - 4} más)"
+        return formatted
+
+
+class WorkerPermissionDay(models.Model):
+    """
+    Día individual cubierto por un permiso o vacación para consultas rápidas en matriz y calendario.
+    """
+
+    permission = models.ForeignKey(
+        WorkerPermission,
+        on_delete=models.CASCADE,
+        related_name='days',
+    )
+    user = models.ForeignKey(
+        CustomUser,
+        on_delete=models.CASCADE,
+        related_name='permission_days',
+    )
+    date = models.DateField(db_index=True)
+
+    class Meta:
+        ordering = ['date']
+        unique_together = ('permission', 'date')
+
+    def __str__(self):
+        return f"{self.user.full_name} — {self.date} ({self.permission.get_leave_type_display()})"

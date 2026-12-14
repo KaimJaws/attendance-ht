@@ -1,10 +1,10 @@
 from django.contrib import admin
-from .models import Attendance, AttendanceChangeLog, CustomUser, SystemConfig
+from .models import Attendance, AttendanceChangeLog, CustomUser, SystemConfig, WorkerPermission, WorkerPermissionDay
 
 
 class CustomUserAdmin(admin.ModelAdmin):
-    list_display = ('full_name', 'identity_card', 'position', 'email', 'role', 'registers_attendance', 'is_active', 'is_deleted')
-    list_filter = ('role', 'position', 'registers_attendance', 'is_active', 'is_deleted')
+    list_display = ('full_name', 'identity_card', 'position', 'work_schedule', 'email', 'role', 'registers_attendance', 'is_active', 'is_deleted')
+    list_filter = ('role', 'work_schedule', 'registers_attendance', 'is_active', 'is_deleted')
     search_fields = ('full_name', 'identity_card', 'email', 'position')
     ordering = ('full_name',)
 
@@ -26,7 +26,20 @@ class AttendanceChangeLogAdmin(admin.ModelAdmin):
     ordering = ('-timestamp',)
 
 
+class WorkerPermissionDayInline(admin.TabularInline):
+    model = WorkerPermissionDay
+    extra = 0
+
+
+class WorkerPermissionAdmin(admin.ModelAdmin):
+    list_display = ('user', 'leave_type', 'date_mode', 'start_date', 'end_date', 'created_at')
+    list_filter = ('leave_type', 'date_mode')
+    search_fields = ('user__full_name', 'user__identity_card', 'reason')
+    inlines = [WorkerPermissionDayInline]
+
+
 admin.site.register(CustomUser, CustomUserAdmin)
 admin.site.register(SystemConfig)
 admin.site.register(Attendance, AttendanceAdmin)
 admin.site.register(AttendanceChangeLog, AttendanceChangeLogAdmin)
+admin.site.register(WorkerPermission, WorkerPermissionAdmin)

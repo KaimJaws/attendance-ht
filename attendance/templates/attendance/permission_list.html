@@ -1,0 +1,127 @@
+{% extends 'attendance/admin_base.html' %}
+
+{% block title %}Permisos y Vacaciones | Control de Asistencia — E.B. Humberto Tejera{% endblock %}
+
+{% block admin_content %}
+<div class="space-y-6">
+
+    <!-- Encabezado -->
+    <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
+        <div>
+            <h1 class="text-2xl sm:text-3xl font-extrabold text-slate-900 font-outfit leading-tight">Módulo de Permisos y Vacaciones</h1>
+            <p class="text-sm text-slate-500 mt-1">Asigna fechas puntuales, periodos o días específicos de permiso o vacaciones al personal.</p>
+        </div>
+        <a href="{% url 'permission_create' %}" class="px-5 py-2.5 text-sm font-semibold text-white bg-ui-skyDark hover:bg-ui-mountain rounded-xl transition duration-200 shadow-sm flex items-center gap-2">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M12 4v16m8-8H4"></path></svg>
+            Asignar Permiso / Vacaciones
+        </a>
+    </div>
+
+    <!-- Filtros -->
+    <form method="GET" class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm flex flex-col md:flex-row gap-3 items-stretch md:items-end">
+        <div class="flex-grow">
+            <label for="q" class="block text-xs font-bold text-slate-500 uppercase tracking-wider mb-1">Buscar</label>
+            <input type="text" name="q" id="q" value="{{ search_query }}" placeholder="Nombre, cédula o motivo..."
+                class="w-full px-4 py-2.5 bg-slate-50 border border-slate-300 rounded-xl text-sm text-slate-800 focus:outline-none focus:ring-2 focus:ring-ui-sky">
+        </div>
+        <div class="md:w-64">
+            <label for="leave_type" class="block text-xs font-bold text-slate-500 uppercase tracking-wider mb-1">Tipo</label>
+            <select name="leave_type" id="leave_type" class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-300 rounded-xl text-sm text-slate-800 focus:outline-none focus:ring-2 focus:ring-ui-sky">
+                <option value="">Todos los tipos</option>
+                <option value="PER" {% if leave_type == 'PER' %}selected{% endif %}>De permiso</option>
+                <option value="VAC" {% if leave_type == 'VAC' %}selected{% endif %}>De vacaciones</option>
+            </select>
+        </div>
+        <div class="flex items-center gap-2">
+            <button type="submit" class="px-5 py-2.5 bg-ui-skyDark hover:bg-ui-mountain text-white text-sm font-semibold rounded-xl transition">
+                Filtrar
+            </button>
+            {% if search_query or leave_type %}
+                <a href="{% url 'permission_list' %}" class="px-4 py-2.5 bg-slate-100 hover:bg-slate-200 text-slate-600 text-sm font-semibold rounded-xl transition">
+                    Limpiar
+                </a>
+            {% endif %}
+        </div>
+    </form>
+
+    <!-- Tabla de Permisos -->
+    <div class="bg-white rounded-3xl shadow-sm border border-slate-200 overflow-hidden">
+        <div class="overflow-x-auto">
+            <table class="w-full text-left border-collapse">
+                <thead>
+                    <tr class="border-b border-slate-100 bg-slate-50/70 text-xs font-bold text-slate-400 uppercase tracking-wider">
+                        <th class="py-4 px-5">Trabajador</th>
+                        <th class="py-4 px-4">Tipo</th>
+                        <th class="py-4 px-4">Modalidad</th>
+                        <th class="py-4 px-4">Fechas Cubiertas</th>
+                        <th class="py-4 px-4">Motivo</th>
+                        <th class="py-4 px-5 text-right">Acciones</th>
+                    </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-100 text-sm font-medium text-slate-700">
+                    {% if page_obj %}
+                        {% for perm in page_obj %}
+                            <tr class="hover:bg-slate-50/60 transition duration-150">
+                                <td class="py-4 px-5">
+                                    <p class="font-bold text-slate-900 font-outfit">{{ perm.user.full_name }}</p>
+                                    <p class="text-xs text-slate-500">{{ perm.user.get_position_display }} · <span class="font-mono">V-{{ perm.user.identity_card }}</span></p>
+                                </td>
+                                <td class="py-4 px-4">
+                                    <span class="inline-flex items-center px-3 py-1 rounded-full text-xs font-bold bg-pink-50 text-pink-900 border border-pink-200">
+                                        {{ perm.get_leave_type_display }}
+                                    </span>
+                                </td>
+                                <td class="py-4 px-4 text-xs font-semibold text-slate-600">
+                                    {{ perm.get_date_mode_display }}
+                                </td>
+                                <td class="py-4 px-4 text-xs font-mono font-semibold text-slate-800">
+                                    {{ perm.get_dates_display }}
+                                </td>
+                                <td class="py-4 px-4 text-xs text-slate-600 max-w-xs">
+                                    {{ perm.reason }}
+                                </td>
+                                <td class="py-4 px-5 text-right whitespace-nowrap space-x-1.5">
+                                    <a href="{% url 'permission_edit' perm.id %}" class="inline-flex items-center p-2 text-slate-500 hover:text-ui-skyDark hover:bg-sky-50 rounded-xl transition" title="Editar permiso">
+                                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h10a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"></path></svg>
+                                    </a>
+                                    <form method="POST" action="{% url 'permission_delete' perm.id %}" class="inline" onsubmit="return confirm('¿Desea eliminar este registro de permiso/vacaciones?')">
+                                        {% csrf_token %}
+                                        <button type="submit" class="inline-flex items-center p-2 text-slate-500 hover:text-eb-crimson hover:bg-rose-50 rounded-xl transition" title="Eliminar">
+                                            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path></svg>
+                                        </button>
+                                    </form>
+                                </td>
+                            </tr>
+                        {% endfor %}
+                    {% else %}
+                        <tr>
+                            <td colspan="6" class="py-10 text-center text-slate-400 font-medium">
+                                No hay permisos ni vacaciones registrados.
+                            </td>
+                        </tr>
+                    {% endif %}
+                </tbody>
+            </table>
+        </div>
+
+        {% if page_obj.has_other_pages %}
+            <div class="p-4 border-t border-slate-100 flex justify-center items-center gap-2 bg-slate-50/40">
+                {% if page_obj.has_previous %}
+                    <a href="?page={{ page_obj.previous_page_number }}&q={{ search_query|urlencode }}&leave_type={{ leave_type|urlencode }}" class="px-3 py-2 text-xs font-semibold text-slate-600 bg-white border border-slate-200 hover:bg-slate-100 rounded-xl transition">← Anterior</a>
+                {% endif %}
+                {% for num in page_obj.paginator.page_range %}
+                    {% if page_obj.number == num %}
+                        <span class="px-3 py-2 text-xs font-bold text-white bg-ui-skyDark rounded-xl">{{ num }}</span>
+                    {% elif num > page_obj.number|add:"-3" and num < page_obj.number|add:"3" %}
+                        <a href="?page={{ num }}&q={{ search_query|urlencode }}&leave_type={{ leave_type|urlencode }}" class="px-3 py-2 text-xs font-semibold text-slate-600 hover:bg-slate-100 rounded-xl transition">{{ num }}</a>
+                    {% endif %}
+                {% endfor %}
+                {% if page_obj.has_next %}
+                    <a href="?page={{ page_obj.next_page_number }}&q={{ search_query|urlencode }}&leave_type={{ leave_type|urlencode }}" class="px-3 py-2 text-xs font-semibold text-slate-600 bg-white border border-slate-200 hover:bg-slate-100 rounded-xl transition">Siguiente →</a>
+                {% endif %}
+            </div>
+        {% endif %}
+    </div>
+
+</div>
+{% endblock %}

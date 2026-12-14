@@ -11,10 +11,19 @@ from django.core.paginator import Paginator
 from django.db.models import Q
 from django.http import HttpResponse, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
+from django.urls import reverse
 from django.utils import timezone
 
-from .forms import AttendanceForm, CustomUserForm, SystemConfigForm
-from .models import Attendance, AttendanceChangeLog, CustomUser, SystemConfig
+from .email_utils import send_user_qr_email, send_user_welcome_email
+from .forms import AttendanceForm, CustomUserForm, SystemConfigForm, WorkerPermissionForm
+from .models import (
+    Attendance,
+    AttendanceChangeLog,
+    CustomUser,
+    SystemConfig,
+    WorkerPermission,
+    WorkerPermissionDay,
+)
 
 
 # --- DECORADOR PARA VISTAS ADMINISTRATIVAS ---
@@ -225,18 +234,34 @@ def admin_dashboard(request):
 
     checked_out_today = 0
     no_checkout_today = 0
+    tardy_today = 0
     workers_with_attendance = CustomUser.objects.filter(
         worker_filter,
         attendances__date=today,
     ).distinct()
 
+    today_leave_user_ids = set(
+        WorkerPermissionDay.objects.filter(
+            user__in=workers_with_attendance,
+            date=today,
+        ).values_list('user_id', flat=True)
+    )
+
     for worker in workers_with_attendance:
+        day_records = list(Attendance.objects.filter(user=worker, date=today).order_by('check_in', 'id'))
         last = Attendance.objects.filter(user=worker, date=today).order_by('-id').first()
         if last:
             if last.status == 'CO':
                 checked_out_today += 1
             elif last.status in ['CI', 'NCO']:
                 no_checkout_today += 1
+        is_tardy, _ = Attendance.evaluate_day_tardiness(
+            worker,
+            day_records,
+            has_leave=(worker.id in today_leave_user_ids),
+        )
+        if is_tardy:
+            tardy_today += 1
 
     recent_attendances = Attendance.objects.filter(date=today).select_related('user').order_by('-id')[:6]
 
@@ -245,6 +270,7 @@ def admin_dashboard(request):
         'attended_today': attended_today,
         'checked_out_today': checked_out_today,
         'no_checkout_today': no_checkout_today,
+        'tardy_today': tardy_today,
         'recent_attendances': recent_attendances,
         'today': today,
         'config_form': config_form,
@@ -270,14 +296,21 @@ def _filter_workers_queryset(queryset, search_query, position_filter):
     return queryset
 
 
+def _get_custom_positions(queryset):
+    predefined = set(dict(CustomUser.POSITION_CHOICES).keys())
+    positions = queryset.values_list('position', flat=True).distinct().order_by('position')
+    return [pos for pos in positions if pos and pos not in predefined]
+
+
 @admin_required
 def user_list(request):
     """Listado de trabajadores activos con búsqueda y filtro por cargo."""
     search_query = request.GET.get('q', '').strip()
     position_filter = request.GET.get('position', '').strip()
 
-    users = CustomUser.objects.all().order_by('full_name')
-    users = _filter_workers_queryset(users, search_query, position_filter)
+    base_users = CustomUser.objects.all().order_by('full_name')
+    custom_positions = _get_custom_positions(base_users)
+    users = _filter_workers_queryset(base_users, search_query, position_filter)
 
     return render(request, 'attendance/user_list.html', {
         'users': users,
@@ -285,6 +318,7 @@ def user_list(request):
         'search_query': search_query,
         'position_filter': position_filter,
         'position_groups': CustomUser.POSITION_GROUPS,
+        'custom_positions': custom_positions,
     })
 
 
@@ -294,8 +328,9 @@ def user_list_deleted(request):
     search_query = request.GET.get('q', '').strip()
     position_filter = request.GET.get('position', '').strip()
 
-    users = CustomUser.all_users.filter(is_deleted=True).order_by('full_name')
-    users = _filter_workers_queryset(users, search_query, position_filter)
+    base_users = CustomUser.all_users.filter(is_deleted=True).order_by('full_name')
+    custom_positions = _get_custom_positions(base_users)
+    users = _filter_workers_queryset(base_users, search_query, position_filter)
 
     return render(request, 'attendance/user_list.html', {
         'users': users,
@@ -303,17 +338,40 @@ def user_list_deleted(request):
         'search_query': search_query,
         'position_filter': position_filter,
         'position_groups': CustomUser.POSITION_GROUPS,
+        'custom_positions': custom_positions,
     })
 
 
 @admin_required
 def user_create(request):
-    """Registra un nuevo trabajador o administrador institucional."""
+    """Registra un nuevo trabajador o administrador institucional y envía su QR/credenciales."""
     if request.method == 'POST':
         form = CustomUserForm(request.POST)
         if form.is_valid():
-            form.save()
-            messages.success(request, 'Trabajador registrado exitosamente.')
+            raw_password = form.cleaned_data.get('password')
+            user = form.save()
+            login_url = request.build_absolute_uri(reverse('login'))
+            try:
+                send_user_welcome_email(
+                    user,
+                    raw_password=raw_password if user.role == 'admin' else None,
+                    login_url=login_url,
+                )
+                if user.role == 'admin':
+                    messages.success(
+                        request,
+                        f"Administrador '{user.full_name}' registrado. Se enviaron sus credenciales y código QR a {user.email}.",
+                    )
+                else:
+                    messages.success(
+                        request,
+                        f"Trabajador '{user.full_name}' registrado. Se envió su código QR digital a {user.email}.",
+                    )
+            except Exception as exc:
+                messages.warning(
+                    request,
+                    f"Usuario '{user.full_name}' registrado, pero falló el envío del correo ({exc}).",
+                )
             return redirect('user_list')
         else:
             messages.error(request, 'Por favor, corrige los errores señalados en el formulario.')
@@ -325,6 +383,27 @@ def user_create(request):
         'title': 'Registrar Nuevo Trabajador',
         'editing': False,
     })
+
+
+@admin_required
+def user_send_qr(request, user_id):
+    """Reenvía por correo electrónico el código QR digital del trabajador seleccionado."""
+    if request.method != 'POST':
+        return redirect('user_list')
+
+    user = get_object_or_404(CustomUser, pk=user_id)
+    try:
+        send_user_qr_email(user)
+        messages.success(
+            request,
+            f"Código QR reenviado exitosamente al correo {user.email} ({user.full_name}).",
+        )
+    except Exception as exc:
+        messages.error(
+            request,
+            f"No se pudo reenviar el correo con el QR a {user.email}: {exc}",
+        )
+    return redirect('user_list')
 
 
 @admin_required
@@ -377,14 +456,19 @@ def user_restore(request, user_id):
 
 def _compute_user_metrics(user, start_date=None, end_date=None):
     """
-    Calcula métricas individuales de un trabajador en un rango de fechas.
+    Calcula métricas individuales de un trabajador en un rango de fechas,
+    incluyendo días asistidos, horas completadas y total de retardos.
     """
     qs = Attendance.objects.filter(user=user)
+    perm_qs = WorkerPermissionDay.objects.filter(user=user)
     if start_date:
         qs = qs.filter(date__gte=start_date)
+        perm_qs = perm_qs.filter(date__gte=start_date)
     if end_date:
         qs = qs.filter(date__lte=end_date)
+        perm_qs = perm_qs.filter(date__lte=end_date)
 
+    perm_dates = set(perm_qs.values_list('date', flat=True))
     all_records = qs.order_by('date', 'check_in')
 
     records_by_date = defaultdict(list)
@@ -392,9 +476,17 @@ def _compute_user_metrics(user, start_date=None, end_date=None):
         records_by_date[record.date].append(record)
 
     total_days_attended = 0
-    for _, records in records_by_date.items():
-        if records[-1].status != 'ABS':
+    total_tardies = 0
+    for day, records in records_by_date.items():
+        if records[-1].status not in ('ABS', 'JUS'):
             total_days_attended += 1
+        is_tardy, _ = Attendance.evaluate_day_tardiness(
+            user,
+            records,
+            has_leave=(day in perm_dates),
+        )
+        if is_tardy:
+            total_tardies += 1
 
     total_seconds = 0
     for record in all_records:
@@ -412,7 +504,7 @@ def _compute_user_metrics(user, start_date=None, end_date=None):
     for date in sorted(records_by_date.keys(), reverse=True):
         records = records_by_date[date]
         last_record = records[-1]
-        if last_record.status not in ['NCO', 'ABS']:
+        if last_record.status not in ['NCO', 'ABS', 'JUS']:
             last_attendance_date = date
             if last_record.check_out:
                 last_attendance = datetime.datetime.combine(date, last_record.check_out)
@@ -430,6 +522,7 @@ def _compute_user_metrics(user, start_date=None, end_date=None):
     return {
         'total_days_attended': total_days_attended,
         'total_hours': round(total_hours, 2),
+        'total_tardies': total_tardies,
         'is_active': user.is_active and not user.is_deleted,
         'status_label': status_label,
         'last_attendance': last_attendance,
@@ -483,8 +576,9 @@ def attendance_management(request):
     position_filter = request.GET.get('position', '').strip()
 
     worker_filter = Q(role='worker') | Q(role='admin', registers_attendance=True)
-    workers = CustomUser.objects.filter(worker_filter).order_by('full_name')
-    workers = _filter_workers_queryset(workers, search_query, position_filter)
+    base_workers = CustomUser.objects.filter(worker_filter).order_by('full_name')
+    custom_positions = _get_custom_positions(base_workers)
+    workers = _filter_workers_queryset(base_workers, search_query, position_filter)
 
     per_page = request.GET.get('per_page', '10')
     try:
@@ -498,17 +592,36 @@ def attendance_management(request):
     page_number = request.GET.get('page', 1)
     page_obj = paginator.get_page(page_number)
 
+    page_users = list(page_obj)
+    perm_days_qs = WorkerPermissionDay.objects.filter(
+        user__in=page_users,
+        date__gte=date_range[0],
+        date__lte=date_range[-1],
+    ).select_related('permission')
+    perm_map = {(pd.user_id, pd.date): pd.permission for pd in perm_days_qs}
+
     calendar_data = []
     user_metrics = {}
 
-    for worker in page_obj:
+    for worker in page_users:
         worker_row = {'user': worker, 'cells': []}
         user_metrics[worker.id] = _compute_user_metrics(worker)
 
         for day in date_range:
             records = list(Attendance.get_all_records_for_date(worker, day))
-            last_record = records[-1] if records else None
-            cell_status = last_record.status if last_record else 'ABS'
+            perm = perm_map.get((worker.id, day))
+
+            if perm:
+                cell_status = perm.leave_type
+                is_tardy = False
+                tardy_time = ''
+                leave_reason = perm.reason
+            else:
+                last_record = records[-1] if records else None
+                cell_status = last_record.status if last_record else 'ABS'
+                is_tardy, first_check_in = Attendance.evaluate_day_tardiness(worker, records, has_leave=False)
+                tardy_time = first_check_in.strftime('%I:%M %p') if first_check_in else ''
+                leave_reason = ''
 
             blocks = [
                 {
@@ -523,6 +636,9 @@ def attendance_management(request):
             worker_row['cells'].append({
                 'date': day,
                 'status': cell_status,
+                'is_tardy': is_tardy,
+                'tardy_time': tardy_time,
+                'leave_reason': leave_reason,
                 'blocks': blocks,
                 'total_blocks': len(blocks),
                 'has_overflow': len(blocks) > 3,
@@ -539,8 +655,8 @@ def attendance_management(request):
             date_str = cell['date'].strftime('%Y-%m-%d')
             all_calendar_data_dict[uid][date_str] = [
                 {
-                    'check_in': b['check_in'].strftime('%H:%M') if b['check_in'] else '--',
-                    'check_out': b['check_out'].strftime('%H:%M') if b['check_out'] else '--',
+                    'check_in': b['check_in'].strftime('%I:%M %p') if b['check_in'] else '--',
+                    'check_out': b['check_out'].strftime('%I:%M %p') if b['check_out'] else '--',
                     'status': b['status'],
                 }
                 for b in cell['blocks']
@@ -560,6 +676,7 @@ def attendance_management(request):
         'search_query': search_query,
         'position_filter': position_filter,
         'position_groups': CustomUser.POSITION_GROUPS,
+        'custom_positions': custom_positions,
     })
 
 
@@ -609,13 +726,15 @@ def user_metrics_api(request, user_id):
         'full_name': user.full_name,
         'identity_card': user.identity_card,
         'position': user.get_position_display(),
+        'work_schedule': user.get_work_schedule_display(),
         'title': title,
         'total_days_attended': metrics['total_days_attended'],
         'total_hours': metrics['total_hours'],
+        'total_tardies': metrics['total_tardies'],
         'is_active': metrics['is_active'],
         'status_label': metrics['status_label'],
         'last_attendance': (
-            metrics['last_attendance'].strftime('%d/%m/%Y a las %H:%M:%S')
+            metrics['last_attendance'].strftime('%d/%m/%Y a las %I:%M:%S %p')
             if metrics['last_attendance']
             else 'Sin registros válidos'
         ),
@@ -650,8 +769,8 @@ def attendance_edit(request, user_id, date_str):
 
     if request.method == 'POST':
         if attendance:
-            old_check_in = str(attendance.check_in) if attendance.check_in else ''
-            old_check_out = str(attendance.check_out) if attendance.check_out else ''
+            old_check_in = attendance.check_in.strftime('%I:%M %p') if attendance.check_in else ''
+            old_check_out = attendance.check_out.strftime('%I:%M %p') if attendance.check_out else ''
             old_status = attendance.status
             is_new = False
             form = AttendanceForm(request.POST, instance=attendance)
@@ -670,8 +789,8 @@ def attendance_edit(request, user_id, date_str):
             manual_attendance.date = target_date
             manual_attendance.save()
 
-            new_check_in = str(manual_attendance.check_in) if manual_attendance.check_in else ''
-            new_check_out = str(manual_attendance.check_out) if manual_attendance.check_out else ''
+            new_check_in = manual_attendance.check_in.strftime('%I:%M %p') if manual_attendance.check_in else ''
+            new_check_out = manual_attendance.check_out.strftime('%I:%M %p') if manual_attendance.check_out else ''
             new_status = manual_attendance.status
 
             if is_new:
@@ -763,6 +882,12 @@ def user_history_calendar(request, user_id):
     records = list(
         Attendance.objects.filter(user=user, date__gte=start_date, date__lte=end_date).order_by('date', 'check_in')
     )
+    perm_days = WorkerPermissionDay.objects.filter(
+        user=user,
+        date__gte=start_date,
+        date__lte=end_date,
+    ).select_related('permission')
+    perm_map = {pd.date: pd.permission for pd in perm_days}
 
     records_by_date = defaultdict(list)
     for record in records:
@@ -777,12 +902,19 @@ def user_history_calendar(request, user_id):
             else:
                 date_obj = datetime.date(year, month, day)
                 day_records = records_by_date.get(date_obj, [])
-                last_record = day_records[-1] if day_records else None
-                status = last_record.status if last_record else 'ABS'
+                perm = perm_map.get(date_obj)
+                if perm:
+                    status = perm.leave_type
+                    is_tardy = False
+                else:
+                    last_record = day_records[-1] if day_records else None
+                    status = last_record.status if last_record else 'ABS'
+                    is_tardy, _ = Attendance.evaluate_day_tardiness(user, day_records, has_leave=False)
                 week_days.append({
                     'day': day,
                     'date': date_obj,
                     'status': status,
+                    'is_tardy': is_tardy,
                     'has_records': bool(day_records),
                     'is_today': date_obj == now,
                 })
@@ -1007,7 +1139,7 @@ def export_global(request):
     worker_filter = Q(role='worker') | Q(role='admin', registers_attendance=True)
     users = CustomUser.objects.filter(worker_filter, is_deleted=False).order_by('full_name')
 
-    headers = ['Cédula', 'Nombre Completo', 'Cargo', 'Días Asistidos', 'Horas Completadas', 'Estado']
+    headers = ['Cédula', 'Nombre Completo', 'Cargo', 'Horario', 'Días Asistidos', 'Horas Completadas', 'Retardos', 'Estado']
     rows = []
 
     for u in users:
@@ -1016,8 +1148,10 @@ def export_global(request):
             f'V-{u.identity_card}',
             u.full_name,
             u.get_position_display(),
+            u.get_work_schedule_display(),
             str(metrics['total_days_attended']),
             f"{metrics['total_hours']} hs",
+            str(metrics['total_tardies']),
             metrics['status_label'],
         ])
 
@@ -1025,7 +1159,7 @@ def export_global(request):
     title = 'Reporte Global de Asistencia del Personal'
     subtitle = (
         f"Institución: Escuela Bolivariana \"Humberto Tejera\" — Mérida\n"
-        f"Periodo: {period_name} | Generado el {timezone.localtime(timezone.now()).strftime('%d/%m/%Y %H:%M:%S')}"
+        f"Periodo: {period_name} | Generado el {timezone.localtime(timezone.now()).strftime('%d/%m/%Y %I:%M:%S %p')}"
     )
 
     if format_type == 'pdf':
@@ -1049,31 +1183,61 @@ def export_individual(request, user_id):
     start_date, end_date, period_name = _parse_period_dates(period, start_date_str, end_date_str)
 
     qs = Attendance.objects.filter(user=user)
+    perm_qs = WorkerPermissionDay.objects.filter(user=user)
     if start_date:
         qs = qs.filter(date__gte=start_date)
+        perm_qs = perm_qs.filter(date__gte=start_date)
     if end_date:
         qs = qs.filter(date__lte=end_date)
+        perm_qs = perm_qs.filter(date__lte=end_date)
 
-    records = qs.order_by('date', 'check_in')
+    perm_dates = set(perm_qs.values_list('date', flat=True))
+    records = list(qs.order_by('date', 'check_in'))
+
+    # Determinar el primer bloque con entrada válida por día para etiquetar el retardo
+    records_by_date = defaultdict(list)
+    for r in records:
+        records_by_date[r.date].append(r)
+
+    tardy_record_ids = set()
+    punctual_record_ids = set()
+    for day, day_recs in records_by_date.items():
+        valid_recs = [r for r in day_recs if r.check_in is not None and r.status not in ('ABS', 'JUS')]
+        if not valid_recs:
+            continue
+        first_rec = min(valid_recs, key=lambda rec: rec.check_in)
+        is_tardy, _ = Attendance.evaluate_day_tardiness(user, day_recs, has_leave=(day in perm_dates))
+        if is_tardy:
+            tardy_record_ids.add(first_rec.id)
+        elif day not in perm_dates:
+            punctual_record_ids.add(first_rec.id)
+
     metrics = _compute_user_metrics(user, start_date=start_date, end_date=end_date)
 
-    headers = ['Fecha', 'Hora Entrada', 'Hora Salida', 'Estado']
-    rows = [
-        [
+    headers = ['Fecha', 'Hora Entrada', 'Hora Salida', 'Estado', 'Retardo']
+    rows = []
+    for r in records:
+        if r.id in tardy_record_ids:
+            tardy_label = 'Sí (Retardo)'
+        elif r.id in punctual_record_ids:
+            tardy_label = 'No'
+        else:
+            tardy_label = '-'
+        rows.append([
             r.date.strftime('%d/%m/%Y'),
-            r.check_in.strftime('%H:%M') if r.check_in else '--:--',
-            r.check_out.strftime('%H:%M') if r.check_out else '--:--',
+            r.check_in.strftime('%I:%M %p') if r.check_in else '--:--',
+            r.check_out.strftime('%I:%M %p') if r.check_out else '--:--',
             r.get_status_display(),
-        ]
-        for r in records
-    ]
+            tardy_label,
+        ])
 
     filename = f"reporte_asistencia_{user.identity_card}_{timezone.localdate().strftime('%Y%m%d')}"
     title = f'Reporte Individual de Asistencia: {user.full_name}'
     subtitle = (
-        f"Cédula: V-{user.identity_card} | Cargo: {user.get_position_display()}\n"
+        f"Cédula: V-{user.identity_card} | Cargo: {user.get_position_display()} | "
+        f"Horario: {user.get_work_schedule_display()}\n"
         f"Periodo: {period_name} | Días Asistidos: {metrics['total_days_attended']} | "
-        f"Horas Completadas: {metrics['total_hours']} hs"
+        f"Horas Completadas: {metrics['total_hours']} hs | Retardos: {metrics['total_tardies']}"
     )
 
     if format_type == 'pdf':
@@ -1083,6 +1247,96 @@ def export_individual(request, user_id):
     if format_type == 'ods':
         return _generate_excel_ods(filename, headers, rows, is_ods=True)
     return _generate_csv(filename, headers, rows)
+
+
+# --- MÓDULO DE PERMISOS Y VACACIONES ---
+
+@admin_required
+def permission_list(request):
+    """Listado de permisos y vacaciones asignados al personal."""
+    search_query = request.GET.get('q', '').strip()
+    leave_type = request.GET.get('leave_type', '').strip()
+
+    qs = WorkerPermission.objects.select_related('user', 'created_by').prefetch_related('days').all()
+    if search_query:
+        qs = qs.filter(
+            Q(user__full_name__icontains=search_query)
+            | Q(user__identity_card__icontains=search_query)
+            | Q(reason__icontains=search_query)
+        )
+    if leave_type in ('PER', 'VAC'):
+        qs = qs.filter(leave_type=leave_type)
+
+    paginator = Paginator(qs, 15)
+    page_obj = paginator.get_page(request.GET.get('page', 1))
+
+    return render(request, 'attendance/permission_list.html', {
+        'page_obj': page_obj,
+        'search_query': search_query,
+        'leave_type': leave_type,
+    })
+
+
+@admin_required
+def permission_create(request):
+    """Asigna un permiso o periodo de vacaciones a un trabajador."""
+    if request.method == 'POST':
+        form = WorkerPermissionForm(request.POST)
+        if form.is_valid():
+            perm = form.save(created_by=request.user)
+            messages.success(
+                request,
+                f"{perm.get_leave_type_display()} registrado para '{perm.user.full_name}'.",
+            )
+            return redirect('permission_list')
+        else:
+            messages.error(request, 'Por favor, corrige los errores señalados en el formulario.')
+    else:
+        form = WorkerPermissionForm()
+
+    return render(request, 'attendance/permission_form.html', {
+        'form': form,
+        'title': 'Asignar Permiso o Vacaciones',
+        'editing': False,
+    })
+
+
+@admin_required
+def permission_edit(request, permission_id):
+    """Edita un permiso o periodo de vacaciones existente."""
+    perm = get_object_or_404(WorkerPermission, pk=permission_id)
+    if request.method == 'POST':
+        form = WorkerPermissionForm(request.POST, instance=perm)
+        if form.is_valid():
+            perm = form.save()
+            messages.success(
+                request,
+                f"{perm.get_leave_type_display()} de '{perm.user.full_name}' actualizado exitosamente.",
+            )
+            return redirect('permission_list')
+        else:
+            messages.error(request, 'Por favor, corrige los errores señalados en el formulario.')
+    else:
+        form = WorkerPermissionForm(instance=perm)
+
+    return render(request, 'attendance/permission_form.html', {
+        'form': form,
+        'title': f'Editar {perm.get_leave_type_display()}: {perm.user.full_name}',
+        'editing': True,
+        'permission_obj': perm,
+    })
+
+
+@admin_required
+def permission_delete(request, permission_id):
+    """Elimina un permiso o vacación registrado."""
+    perm = get_object_or_404(WorkerPermission, pk=permission_id)
+    if request.method == 'POST':
+        user_name = perm.user.full_name
+        leave_label = perm.get_leave_type_display()
+        perm.delete()
+        messages.success(request, f"{leave_label} de '{user_name}' eliminado exitosamente.")
+    return redirect('permission_list')
 
 
 @login_required

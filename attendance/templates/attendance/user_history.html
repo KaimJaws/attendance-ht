@@ -6,7 +6,7 @@
 <div class="space-y-6 max-w-5xl mx-auto">
 
     <div class="flex items-center gap-4">
-        <a href="{% url 'attendance_management' %}" class="p-2.5 bg-white border border-slate-200 text-slate-500 hover:text-eb-blue hover:border-eb-blue rounded-xl shadow-sm transition">
+        <a href="{% url 'attendance_management' %}" class="p-2.5 bg-white border border-slate-200 text-slate-500 hover:text-ui-skyDark hover:border-ui-sky rounded-xl shadow-sm transition">
             <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"></path></svg>
         </a>
         <div>
@@ -14,7 +14,7 @@
             <p class="text-sm text-slate-500 mt-1">
                 Trabajador: <strong class="text-slate-800">{{ employee.full_name }}</strong> ·
                 <span class="font-mono">V-{{ employee.identity_card }}</span> ·
-                <span class="text-eb-blue font-semibold">{{ employee.get_position_display }}</span>
+                <span class="text-ui-skyDark font-semibold">{{ employee.get_position_display }}</span>
             </p>
         </div>
     </div>
@@ -24,7 +24,7 @@
             ← Mes Anterior
         </a>
 
-        <h2 class="text-2xl font-extrabold text-eb-crimson font-outfit uppercase tracking-wider">{{ month_name }} {{ year }}</h2>
+        <h2 class="text-2xl font-extrabold text-ui-coral font-outfit uppercase tracking-wider">{{ month_name }} {{ year }}</h2>
 
         <a href="?year={{ next_year }}&month={{ next_month }}" class="px-4 py-2 bg-slate-50 border border-slate-200 text-slate-700 hover:bg-slate-100 rounded-xl transition font-semibold text-sm flex items-center gap-2">
             Mes Siguiente →
@@ -32,11 +32,17 @@
     </div>
 
     <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-4">
-        <div class="flex flex-wrap justify-center gap-6">
+        <div class="flex flex-wrap justify-center gap-5">
             <div class="flex items-center gap-2 text-xs font-semibold"><span class="w-4 h-4 rounded bg-amber-100 border border-amber-300"></span><span class="text-slate-600">Firmó Entrada (CI)</span></div>
             <div class="flex items-center gap-2 text-xs font-semibold"><span class="w-4 h-4 rounded bg-emerald-100 border border-emerald-300"></span><span class="text-slate-600">Completo (CO)</span></div>
             <div class="flex items-center gap-2 text-xs font-semibold"><span class="w-4 h-4 rounded bg-sky-100 border border-sky-300"></span><span class="text-slate-600">Sin Salida (NCO)</span></div>
             <div class="flex items-center gap-2 text-xs font-semibold"><span class="w-4 h-4 rounded bg-rose-100 border border-rose-300"></span><span class="text-slate-600">Ausencia (ABS)</span></div>
+            <div class="flex items-center gap-2 text-xs font-semibold"><span class="w-4 h-4 rounded bg-purple-100 border border-purple-300"></span><span class="text-slate-600">Justificado (JUS)</span></div>
+            <div class="flex items-center gap-2 text-xs font-semibold"><span class="w-4 h-4 rounded bg-pink-100 border border-pink-300"></span><span class="text-slate-600">De permiso / De vacaciones</span></div>
+            <div class="flex items-center gap-1.5 text-xs font-semibold">
+                <svg class="w-4 h-4 text-red-600" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7 4a1 1 0 11-2 0 1 1 0 012 0zm-1-9a1 1 0 00-1 1v4a1 1 0 102 0V6a1 1 0 00-1-1z" clip-rule="evenodd"></path></svg>
+                <span class="text-slate-600">Retardo</span>
+            </div>
         </div>
     </div>
 
@@ -51,16 +57,23 @@
                     {% for day in week %}
                         <div class="min-h-[100px] p-2.5 flex flex-col justify-between transition group relative
                             {% if not day %} bg-slate-50/60
-                            {% elif day.is_today %} ring-2 ring-inset ring-eb-blue/40 bg-blue-50/30
+                            {% elif day.is_today %} ring-2 ring-inset ring-ui-sky/50 bg-sky-50/30
                             {% endif %}">
                             {% if day %}
                                 <div class="flex justify-between items-start">
-                                    <span class="text-sm font-bold {% if day.is_today %}text-eb-blue{% else %}text-slate-700{% endif %}">
+                                    <span class="text-sm font-bold {% if day.is_today %}text-ui-skyDark{% else %}text-slate-700{% endif %}">
                                         {{ day.day }}
                                     </span>
-                                    <a href="{% url 'attendance_edit' employee.id day.date|date:'Y-m-d' %}" class="opacity-0 group-hover:opacity-100 p-1 text-slate-400 hover:text-eb-blue transition" title="Editar marcas del día">
-                                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z"></path></svg>
-                                    </a>
+                                    <div class="flex items-center gap-1">
+                                        {% if day.is_tardy %}
+                                            <span class="text-red-600" title="Retardo registrado">
+                                                <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7 4a1 1 0 11-2 0 1 1 0 012 0zm-1-9a1 1 0 00-1 1v4a1 1 0 102 0V6a1 1 0 00-1-1z" clip-rule="evenodd"></path></svg>
+                                            </span>
+                                        {% endif %}
+                                        <a href="{% url 'attendance_edit' employee.id day.date|date:'Y-m-d' %}" class="opacity-0 group-hover:opacity-100 p-1 text-slate-400 hover:text-ui-skyDark transition" title="Editar marcas del día">
+                                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z"></path></svg>
+                                        </a>
+                                    </div>
                                 </div>
 
                                 <a href="{% url 'attendance_edit' employee.id day.date|date:'Y-m-d' %}" class="mt-auto pt-2 block">
@@ -68,8 +81,10 @@
                                         {% if day.status == 'CI' %} bg-amber-50 text-amber-800 border-amber-200
                                         {% elif day.status == 'CO' %} bg-emerald-50 text-eb-green border-emerald-200
                                         {% elif day.status == 'NCO' %} bg-sky-50 text-eb-sky border-sky-200
+                                        {% elif day.status == 'JUS' %} bg-purple-50 text-purple-900 border-purple-300
+                                        {% elif day.status == 'PER' or day.status == 'VAC' %} bg-pink-50 text-pink-900 border-pink-200
                                         {% else %} bg-rose-50 text-eb-crimson border-rose-200 {% endif %}">
-                                        {% if day.status == 'CI' %}Entrada{% elif day.status == 'CO' %}Completo{% elif day.status == 'NCO' %}Sin Salida{% else %}Ausente{% endif %}
+                                        {% if day.status == 'CI' %}Entrada{% elif day.status == 'CO' %}Completo{% elif day.status == 'NCO' %}Sin Salida{% elif day.status == 'JUS' %}Justificado{% elif day.status == 'PER' %}De permiso{% elif day.status == 'VAC' %}De vacaciones{% else %}Ausente{% endif %}
                                     </div>
                                 </a>
                             {% endif %}

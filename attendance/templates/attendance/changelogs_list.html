@@ -34,7 +34,7 @@
                                     <span class="block text-xs text-slate-400 font-mono">V-{{ log.admin_user.identity_card }}</span>
                                 </td>
                                 <td class="py-4 px-4 text-xs text-slate-500 tabular-nums whitespace-nowrap">
-                                    {{ log.timestamp|date:"d/m/Y H:i:s" }}
+                                    {{ log.timestamp|date:"d/m/Y h:i:s A" }}
                                 </td>
                                 <td class="py-4 px-4">
                                     <span class="text-slate-900 font-semibold block">{{ log.attendance.user.full_name }}</span>
@@ -78,7 +78,7 @@
                 {% endif %}
                 {% for num in page_obj.paginator.page_range %}
                     {% if page_obj.number == num %}
-                        <span class="px-3 py-2 text-xs font-bold text-white bg-eb-green rounded-xl">{{ num }}</span>
+                        <span class="px-3 py-2 text-xs font-bold text-white bg-ui-skyDark rounded-xl">{{ num }}</span>
                     {% elif num > page_obj.number|add:"-3" and num < page_obj.number|add:"3" %}
                         <a href="?page={{ num }}" class="px-3 py-2 text-xs font-semibold text-slate-600 hover:bg-slate-100 rounded-xl transition">{{ num }}</a>
                     {% endif %}
